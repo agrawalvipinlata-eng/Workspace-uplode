@@ -31,35 +31,6 @@ class _MyAttendanceScreenState extends ConsumerState<MyAttendanceScreen> {
     });
   }
 
-  static const List<String> _monthsEn = <String>[
-    'January',
-    'February',
-    'March',
-    'April',
-    'May',
-    'June',
-    'July',
-    'August',
-    'September',
-    'October',
-    'November',
-    'December',
-  ];
-  static const List<String> _monthsHi = <String>[
-    'जनवरी',
-    'फ़रवरी',
-    'मार्च',
-    'अप्रैल',
-    'मई',
-    'जून',
-    'जुलाई',
-    'अगस्त',
-    'सितंबर',
-    'अक्टूबर',
-    'नवंबर',
-    'दिसंबर',
-  ];
-
   @override
   Widget build(BuildContext context) {
     final AppUser? me = ref.watch(myProfileProvider).valueOrNull;
@@ -70,9 +41,8 @@ class _MyAttendanceScreenState extends ConsumerState<MyAttendanceScreen> {
       );
     }
     final AttendanceService svc = ref.watch(attendanceServiceProvider);
-    final String monthName = appLanguage.value == 'hi'
-        ? _monthsHi[_month.month - 1]
-        : _monthsEn[_month.month - 1];
+    final MaterialLocalizations material = MaterialLocalizations.of(context);
+    final String monthName = material.formatMonthYear(_month);
     final bool isCurrentMonth = _month.year == DateTime.now().year &&
         _month.month == DateTime.now().month;
 
@@ -110,7 +80,7 @@ class _MyAttendanceScreenState extends ConsumerState<MyAttendanceScreen> {
                   ),
                   Expanded(
                     child: Text(
-                      '$monthName ${_month.year}',
+                      monthName,
                       textAlign: TextAlign.center,
                       style: NmbTypography.sectionTitle,
                     ),
@@ -307,9 +277,10 @@ class _AttendanceCalendar extends StatelessWidget {
     final int firstWeekday = DateTime(month.year, month.month, 1).weekday;
     final DateTime today = DateTime.now();
 
-    final List<String> headers = appLanguage.value == 'hi'
-        ? <String>['सो', 'मं', 'बु', 'गु', 'शु', 'श', 'र']
-        : <String>['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+    // MaterialLocalizations is Sunday-first; this calendar is Monday-first.
+    final List<String> sundayFirst =
+        MaterialLocalizations.of(context).narrowWeekdays;
+    final List<String> headers = <String>[...sundayFirst.skip(1), sundayFirst.first];
 
     final List<Widget> cells = <Widget>[];
     // Blank cells before day 1

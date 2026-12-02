@@ -10,6 +10,7 @@ import '../../core/constants/enums.dart';
 import '../../core/constants/app_language.dart';
 import '../../providers/app_providers.dart';
 import '../../services/auth_service.dart';
+import '../../core/widgets/state_views.dart';
 
 /// SRBS branded 5-second intro shown on every cold app start.
 class SplashScreen extends ConsumerStatefulWidget {
@@ -115,17 +116,15 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
               ),
             )
           else
-            const Center(
-              child: CircularProgressIndicator(color: Colors.white),
-            ),
+            const LoadingView(message: 'Loading SRBS…'),
           Positioned(
             left: 0,
             right: 0,
             bottom: 28,
             child: TextButton(
               onPressed: _finish,
-              child: const Text(
-                'Skip intro',
+              child: Text(
+                tr('Skip intro', 'इंट्रो छोड़ें'),
                 style: TextStyle(color: Colors.white70),
               ),
             ),

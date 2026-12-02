@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:flutter/foundation.dart';
 
 class SupportedLanguage {
@@ -380,3 +382,38 @@ String tr(String en, String hi) {
   if (code == 'en') return en;
   return _extendedCatalog[code]?[en] ?? _catalog[code]?[en] ?? en;
 }
+
+/// Use Flutter's date/Material locale when it is available. For languages
+/// without SDK MaterialLocalizations, use one consistent English fallback
+/// instead of mixing Hindi and English labels on the same screen.
+Locale localeForLanguage(String code) {
+  const Set<String> materialCodes = <String>{
+    'en', 'hi', 'bn', 'ta', 'te', 'mr', 'gu', 'kn', 'ml', 'pa', 'ur',
+    'fr', 'es', 'de', 'it', 'pt', 'ar', 'ru', 'ja', 'ko', 'zh',
+  };
+  return Locale(materialCodes.contains(code) ? code : 'en');
+}
+
+const List<Locale> supportedMaterialLocales = <Locale>[
+  Locale('en'),
+  Locale('hi'),
+  Locale('bn'),
+  Locale('ta'),
+  Locale('te'),
+  Locale('mr'),
+  Locale('gu'),
+  Locale('kn'),
+  Locale('ml'),
+  Locale('pa'),
+  Locale('ur'),
+  Locale('fr'),
+  Locale('es'),
+  Locale('de'),
+  Locale('it'),
+  Locale('pt'),
+  Locale('ar'),
+  Locale('ru'),
+  Locale('ja'),
+  Locale('ko'),
+  Locale('zh'),
+];

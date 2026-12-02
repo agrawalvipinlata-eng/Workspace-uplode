@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
+import '../constants/app_language.dart';
 import '../theme/nmb_colors.dart';
 import '../theme/nmb_typography.dart';
 
-/// Full-area BRANDED loading — animated bus jo halka bounce karti hai
-/// + theme-colored spinner. Har screen pe same premium feel.
+/// Full-area branded loading — content आने से पहले YouTube-style skeleton
+/// placeholder दिखाता है, ताकि slow internet पर screen blank न लगे।
 class LoadingView extends StatefulWidget {
   const LoadingView({super.key, this.message});
   final String? message;
@@ -28,47 +29,44 @@ class _LoadingViewState extends State<LoadingView>
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          SizedBox(
-            width: 84,
-            height: 84,
-            child: Stack(
-              alignment: Alignment.center,
+      child: Padding(
+        padding: const EdgeInsets.all(28),
+        child: AnimatedBuilder(
+          animation: _c,
+          builder: (BuildContext context, Widget? child) {
+            final double opacity = 0.42 + (_c.value * 0.28);
+            return Column(
+              mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                SizedBox(
-                  width: 84,
-                  height: 84,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 3,
-                    color: NmbColors.primary.withOpacity(0.85),
-                    backgroundColor: NmbColors.divider,
-                  ),
-                ),
-                AnimatedBuilder(
-                  animation: _c,
-                  builder: (BuildContext ctx, Widget? child) {
-                    return Transform.translate(
-                      offset: Offset(0, -3 * _c.value),
-                      child: child,
-                    );
-                  },
-                  child: Icon(
-                    Icons.directions_bus_rounded,
-                    size: 36,
-                    color: NmbColors.primary,
-                  ),
-                ),
+                Icon(Icons.directions_bus_rounded,
+                    size: 42, color: NmbColors.primary),
+                const SizedBox(height: 20),
+                _bar(width: double.infinity, opacity: opacity, height: 18),
+                const SizedBox(height: 12),
+                _bar(width: double.infinity, opacity: opacity, height: 12),
+                const SizedBox(height: 10),
+                _bar(width: 180, opacity: opacity, height: 12),
+                const SizedBox(height: 18),
+                Text(widget.message ?? tr('Loading…', 'लोड हो रहा है…'),
+                    style: NmbTypography.bodySecondary),
               ],
-            ),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            widget.message ?? 'Loading…',
-            style: NmbTypography.bodySecondary,
-          ),
-        ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _bar({required double width, required double opacity, required double height}) {
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Container(
+        width: width,
+        height: height,
+        decoration: BoxDecoration(
+          color: NmbColors.divider.withOpacity(opacity),
+          borderRadius: BorderRadius.circular(8),
+        ),
       ),
     );
   }

@@ -177,6 +177,8 @@ class _NeverMissBusAppState extends ConsumerState<NeverMissBusApp>
                   key: ValueKey<String>('app_${lang}_${t.id}_$dark'),
                   title: NmbConstants.appName,
                   debugShowCheckedModeBanner: false,
+                  locale: localeForLanguage(lang),
+                  supportedLocales: supportedMaterialLocales,
                   scaffoldMessengerKey: rootMessengerKey,
                   theme: AppThemeManager.themeData(),
                   darkTheme: AppThemeManager.themeData(dark: true),
