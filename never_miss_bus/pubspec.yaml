@@ -65,11 +65,8 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - assets/images/library_3d_book.png
     - assets/images/onboarding_bus_tracking.png
     - assets/images/onboarding_connected_school.png
     - assets/images/onboarding_learning.png
-    - assets/images/principal_portrait.jpg
     - assets/images/school_logo_transparent.png
-    - assets/images/students_classroom.jpg
     - assets/videos/srbs_intro.mp4

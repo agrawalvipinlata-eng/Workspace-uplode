@@ -20,7 +20,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   static const List<_OnboardingSlide> _slides = <_OnboardingSlide>[
     _OnboardingSlide(
-      image: 'assets/images/principal_portrait.jpg',
+      image: 'assets/images/onboarding_learning.png',
       icon: Icons.auto_awesome_rounded,
       titleEn: 'Our guiding vision',
       titleHi: 'हमारा मार्गदर्शक विचार',
@@ -31,7 +31,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       color: Color(0xFFEAF3FF),
     ),
     _OnboardingSlide(
-      image: 'assets/images/students_classroom.jpg',
+      image: 'assets/images/onboarding_connected_school.png',
       icon: Icons.groups_rounded,
       titleEn: 'Our students, our strength',
       titleHi: 'हमारे विद्यार्थी, हमारी शक्ति',
