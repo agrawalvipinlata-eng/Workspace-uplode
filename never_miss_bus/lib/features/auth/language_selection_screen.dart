@@ -56,71 +56,11 @@ class LanguageSelectionScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 18),
-              Text(tr('Indian languages', 'भारतीय भाषाएं'),
+              Text(tr('Available languages', 'उपलब्ध भाषाएं'),
                   style: NmbTypography.sectionTitle),
               const SizedBox(height: 10),
               _LanguageGrid(
-                languages: supportedLanguages
-                    .where((SupportedLanguage l) => l.code != 'en' &&
-                        l.code != 'ne' &&
-                        <String>{
-                          'hi',
-                          'bn',
-                          'te',
-                          'mr',
-                          'ta',
-                          'gu',
-                          'kn',
-                          'ml',
-                          'pa',
-                          'or',
-                          'as',
-                          'ur',
-                          'sa',
-                          'mai',
-                          'kok',
-                          'ks',
-                          'sd',
-                          'sat',
-                          'doi',
-                          'mni',
-                        }.contains(l.code))
-                    .toList(),
-                onChoose: (SupportedLanguage language) =>
-                    _choose(context, language.code),
-              ),
-              const SizedBox(height: 22),
-              Text(
-                  tr('International and other languages',
-                      'अंतरराष्ट्रीय और अन्य भाषाएं'),
-                  style: NmbTypography.sectionTitle),
-              const SizedBox(height: 10),
-              _LanguageGrid(
-                languages: supportedLanguages
-                    .where((SupportedLanguage l) =>
-                        !<String>{
-                          'hi',
-                          'bn',
-                          'te',
-                          'mr',
-                          'ta',
-                          'gu',
-                          'kn',
-                          'ml',
-                          'pa',
-                          'or',
-                          'as',
-                          'ur',
-                          'sa',
-                          'mai',
-                          'kok',
-                          'ks',
-                          'sd',
-                          'sat',
-                          'doi',
-                          'mni',
-                        }.contains(l.code))
-                    .toList(),
+                languages: supportedLanguages,
                 onChoose: (SupportedLanguage language) =>
                     _choose(context, language.code),
               ),
