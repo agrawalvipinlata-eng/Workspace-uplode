@@ -129,6 +129,16 @@ class _LeaveApplicationScreenState
                   style: NmbTypography.caption,
                 ),
                 const SizedBox(height: 14),
+                NmbCard(
+                  color: const Color(0xFFEAF5FF),
+                  padding: const EdgeInsets.all(12),
+                  child: Text(
+                    tr('Example: Respected Class Teacher, I am requesting leave from 12 to 13 November because I have a fever. I will complete the missed classwork after returning. Kindly approve my leave.',
+                        'उदाहरण: आदरणीय क्लास टीचर, मुझे बुखार होने के कारण 12 से 13 नवंबर तक छुट्टी चाहिए। वापस आने के बाद मैं छूटा हुआ काम पूरा करूंगा। कृपया मेरी छुट्टी स्वीकृत करें।'),
+                    style: NmbTypography.caption,
+                  ),
+                ),
+                const SizedBox(height: 12),
                 Row(
                   children: <Widget>[
                     Expanded(
@@ -151,8 +161,9 @@ class _LeaveApplicationScreenState
                 const SizedBox(height: 12),
                 TextField(
                   controller: _reason,
-                  maxLines: 3,
-                  maxLength: 200,
+                  minLines: 5,
+                  maxLines: 8,
+                  maxLength: 1200,
                   decoration: InputDecoration(
                     hintText: tr('Reason (e.g. fever, family function…)',
                         'कारण (जैसे बुखार, पारिवारिक कार्यक्रम…)',),

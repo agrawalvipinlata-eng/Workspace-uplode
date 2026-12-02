@@ -67,6 +67,8 @@ class DriverTripService {
     required String routeId,
     required String direction,
   }) async {
+    // A double tap or a resumed screen must never create another trip.
+    if (_activeTripId != null) return Ok<String>(_activeTripId!);
     final Result<void> ready = await ensureLocationReady();
     if (ready case Err<void>(:final AppFailure failure)) {
       return Err<String>(failure);
@@ -105,7 +107,7 @@ class DriverTripService {
       distanceFilter: NmbConstants.locationDistanceFilterMeters,
       intervalDuration: NmbConstants.locationMinInterval,
       foregroundNotificationConfig: const ForegroundNotificationConfig(
-        notificationTitle: 'Never Miss Bus — trip active',
+        notificationTitle: 'SRBS International — trip active',
         notificationText: 'Sharing bus location with assigned students.',
         enableWakeLock: true,
       ),
@@ -162,6 +164,7 @@ class DriverTripService {
     if (tripId == null || busId == null) return const Ok<void>(null);
     try {
       await _firestore.endTrip(tripId);
+      await _firestore.clearTripLock(busId, tripId);
       await _liveLocation.clear(busId);
       // ROUTE RECORDING: first useful trace becomes the official route.
       if (trace.length >= 10) {

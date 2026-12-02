@@ -44,7 +44,7 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="Never Miss Bus — bus tracker"
+                android:text="SRBS International School — bus tracker"
                 android:textColor="#CCFFFFFF"
                 android:textSize="10sp" />
         </LinearLayout>

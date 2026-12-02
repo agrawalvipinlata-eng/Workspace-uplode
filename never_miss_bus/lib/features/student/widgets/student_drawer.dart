@@ -213,6 +213,26 @@ class StudentDrawer extends ConsumerWidget {
                   label: tr('Homework', 'होमवर्क'),
                   path: '/student/home/homework',
                 ),
+                item(
+                  icon: Icons.local_library_rounded,
+                  label: tr('Library', 'लाइब्रेरी'),
+                  path: '/student/home/library',
+                ),
+                item(
+                  icon: Icons.feedback_rounded,
+                  label: tr('Feedback', 'फीडबैक'),
+                  path: '/student/home/feedback',
+                ),
+                item(
+                  icon: Icons.public_rounded,
+                  label: tr('Social Links', 'सोशल लिंक'),
+                  path: '/student/home/social-links',
+                ),
+                item(
+                  icon: Icons.self_improvement_rounded,
+                  label: tr('Shivling', 'शिवलिंग'),
+                  path: '/student/home/shivling',
+                ),
                 const Padding(
                   padding: EdgeInsets.symmetric(horizontal: 20, vertical: 8),
                   child: Divider(),

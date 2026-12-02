@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/constants/app_language.dart';
@@ -79,7 +80,18 @@ class _ChangePasswordScreenState
       });
       if (!mounted) return;
       setState(() => _saving = false);
-      if (!widget.forced && nav.canPop()) nav.pop();
+      if (widget.forced) {
+        final String home = switch (session.role.name) {
+          'student' => '/student/home',
+          'teacher' => '/teacher/class',
+          'admin' => '/admin/dashboard',
+          'driver' => '/driver/home',
+          _ => '/role-select',
+        };
+        context.go(home);
+      } else if (nav.canPop()) {
+        nav.pop();
+      }
       messenger.showSnackBar(
         SnackBar(
           backgroundColor: const Color(0xFF1E8E3E),
@@ -183,7 +195,11 @@ class _ChangePasswordScreenState
     // ── STEP 2: SET PASSWORD (chosen language me) ──
     return Scaffold(
       appBar: AppBar(
-        title: Text(tr('Set Your Password', 'अपना पासवर्ड बनाएं')),
+        title: Text(
+          widget.forced
+              ? tr('Set Your Password', 'अपना पासवर्ड बनाएं')
+              : tr('Change Password', 'पासवर्ड बदलें'),
+        ),
         automaticallyImplyLeading: !widget.forced,
       ),
       body: ResponsiveBody(
@@ -263,7 +279,14 @@ class _ChangePasswordScreenState
                 onPressed: _saving ? null : _save,
                 child: Text(_saving
                     ? tr('Saving…', 'सेव हो रहा है…')
-                    : tr('Save Password', 'पासवर्ड सेव करें'),),
+                            : tr(
+                                widget.forced
+                                    ? 'Set Password'
+                                    : 'Update Password',
+                                widget.forced
+                                    ? 'पासवर्ड सेट करें'
+                                    : 'पासवर्ड अपडेट करें',
+                              ),),
               ),
               const SizedBox(height: 10),
               Text(

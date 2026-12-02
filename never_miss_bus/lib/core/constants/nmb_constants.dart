@@ -1,7 +1,7 @@
 /// App-wide constants and tuning values.
 abstract final class NmbConstants {
   static const String appName = 'SRBS International School';
-  static const String appTagline = 'Never Miss Bus — live bus tracking';
+  static const String appTagline = 'Connected school life, safer journeys';
   static const String schoolName = 'SRBS International School';
 
   // Live location freshness thresholds

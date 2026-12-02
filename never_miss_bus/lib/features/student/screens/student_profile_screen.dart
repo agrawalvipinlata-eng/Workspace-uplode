@@ -282,14 +282,22 @@ class StudentProfileScreen extends ConsumerWidget {
                                 me.settingsMapValue('parentPhoneSelf') ??
                                 '—',
                           ),
-                          const SizedBox(height: 4),
-                          Text(
-                            tr(
-                              'Missing info? School office can update it.',
-                              'जानकारी अधूरी है? स्कूल ऑफिस अपडेट कर सकता है।',
+                          if (me.fatherName == null ||
+                              me.motherName == null ||
+                              me.dob == null ||
+                              me.bloodGroup == null ||
+                              me.admissionNumber == null ||
+                              me.address == null ||
+                              me.phone == null) ...<Widget>[
+                            const SizedBox(height: 4),
+                            Text(
+                              tr(
+                                'Some information is incomplete. The school administrator can update it.',
+                                'कुछ जानकारी अधूरी है। स्कूल एडमिन इसे अपडेट कर सकते हैं।',
+                              ),
+                              style: NmbTypography.caption,
                             ),
-                            style: NmbTypography.caption,
-                          ),
+                          ],
                         ],
                       ),
                     ),
@@ -320,7 +328,7 @@ class StudentProfileScreen extends ConsumerWidget {
                               const SizedBox(width: 10),
                               Expanded(
                                 child: Text(
-                                  tr('My Documents', 'मेरे दस्तावेज़'),
+                                  tr('Document Status', 'दस्तावेज़ स्थिति'),
                                   style: NmbTypography.sectionTitle,
                                 ),
                               ),

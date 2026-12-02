@@ -26,7 +26,7 @@ class DefaultFirebaseOptions {
         );
       default:
         throw UnsupportedError(
-          'Never Miss Bus targets Android and iOS only.',
+          'SRBS International School targets Android and iOS only.',
         );
     }
   }

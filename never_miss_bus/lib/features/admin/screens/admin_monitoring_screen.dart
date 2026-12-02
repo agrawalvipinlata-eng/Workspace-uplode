@@ -27,10 +27,15 @@ class AdminMonitoringScreen extends ConsumerStatefulWidget {
       _AdminMonitoringScreenState();
 }
 
-class _AdminMonitoringScreenState
-    extends ConsumerState<AdminMonitoringScreen> {
+class _AdminMonitoringScreenState extends ConsumerState<AdminMonitoringScreen> {
   final MapController _controller = MapController();
   bool _mapReady = false;
+
+  void _zoom(double delta) {
+    if (!_mapReady) return;
+    final MapCamera camera = _controller.camera;
+    _controller.move(camera.center, camera.zoom + delta);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -79,7 +84,9 @@ class _AdminMonitoringScreenState
                     const SizedBox(height: 2),
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 6, vertical: 1,),
+                        horizontal: 6,
+                        vertical: 1,
+                      ),
                       decoration: BoxDecoration(
                         color: NmbColors.primaryDark,
                         borderRadius: BorderRadius.circular(8),
@@ -105,31 +112,81 @@ class _AdminMonitoringScreenState
             children: <Widget>[
               Expanded(
                 flex: 3,
-                child: FlutterMap(
-                  mapController: _controller,
-                  options: MapOptions(
-                    // Default center: Meerut, India (jab tak koi bus live nahi)
-                    initialCenter:
-                        firstPos ?? const LatLng(28.9845, 77.7064),
-                    initialZoom: 12,
-                    onMapReady: () => _mapReady = true,
-                  ),
+                child: Stack(
                   children: <Widget>[
-                    TileLayer(
-                      urlTemplate:
-                          'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                      userAgentPackageName: 'com.srbs.never_miss_bus',
+                    FlutterMap(
+                      mapController: _controller,
+                      options: MapOptions(
+                        // Default center: Meerut, India (jab tak koi bus live nahi)
+                        initialCenter:
+                            firstPos ?? const LatLng(28.9845, 77.7064),
+                        initialZoom: 12,
+                        onMapReady: () => _mapReady = true,
+                      ),
+                      children: <Widget>[
+                        TileLayer(
+                          urlTemplate:
+                              'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
+                          subdomains: const <String>['a', 'b', 'c', 'd'],
+                          userAgentPackageName: 'com.srbs.never_miss_bus',
+                        ),
+                        MarkerLayer(markers: markers),
+                        const Align(
+                          alignment: Alignment.bottomLeft,
+                          child: Padding(
+                            padding: EdgeInsets.all(4),
+                            child: Text(
+                              '© OpenStreetMap contributors © CARTO',
+                              style: TextStyle(
+                                fontSize: 10,
+                                color: NmbColors.textSecondary,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                    MarkerLayer(markers: markers),
-                    const Align(
-                      alignment: Alignment.bottomLeft,
-                      child: Padding(
-                        padding: EdgeInsets.all(4),
-                        child: Text(
-                          '© OpenStreetMap contributors',
-                          style: TextStyle(
-                            fontSize: 10,
-                            color: NmbColors.textSecondary,
+                    Positioned(
+                      right: 12,
+                      top: 12,
+                      child: Column(
+                        children: <Widget>[
+                          _MapControl(
+                            icon: Icons.add_rounded,
+                            onTap: () => _zoom(1),
+                          ),
+                          const SizedBox(height: 8),
+                          _MapControl(
+                            icon: Icons.remove_rounded,
+                            onTap: () => _zoom(-1),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Positioned(
+                      left: 12,
+                      top: 12,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(14),
+                          boxShadow: const <BoxShadow>[
+                            BoxShadow(color: Color(0x22000000), blurRadius: 8),
+                          ],
+                        ),
+                        child: Padding(
+                          padding:
+                              EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: <Widget>[
+                              Icon(Icons.radar_rounded,
+                                  color: NmbColors.primary, size: 18),
+                              SizedBox(width: 6),
+                              Text('Live fleet',
+                                  style:
+                                      TextStyle(fontWeight: FontWeight.w800)),
+                            ],
                           ),
                         ),
                       ),
@@ -161,6 +218,29 @@ class _AdminMonitoringScreenState
       ),
     );
   }
+}
+
+class _MapControl extends StatelessWidget {
+  const _MapControl({required this.icon, required this.onTap});
+
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(13),
+        elevation: 3,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(13),
+          child: SizedBox(
+            width: 44,
+            height: 44,
+            child: Icon(icon, color: NmbColors.primaryDark),
+          ),
+        ),
+      );
 }
 
 class _TripStatusTile extends ConsumerWidget {
@@ -218,8 +298,10 @@ class _TripStatusTile extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text(bus?.busNumber ?? trip.busId,
-                    style: NmbTypography.cardTitle,),
+                Text(
+                  bus?.busNumber ?? trip.busId,
+                  style: NmbTypography.cardTitle,
+                ),
                 Text(
                   live == null
                       ? '${trip.direction.label} • waiting for GPS…'

@@ -4,8 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:video_player/video_player.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/constants/enums.dart';
+import '../../core/constants/app_language.dart';
 import '../../providers/app_providers.dart';
 import '../../services/auth_service.dart';
 
@@ -33,6 +35,11 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
 
   Future<void> _startIntro() async {
     try {
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      if (!(prefs.getBool('srbs_intro_enabled') ?? true)) {
+        _finish();
+        return;
+      }
       await _controller.initialize();
       if (!mounted) return;
       setState(() => _ready = true);
@@ -60,13 +67,25 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
       return;
     }
     _navigated = true;
-    final AuthSession? session = state.valueOrNull;
+    _navigateAfterIntro(state.valueOrNull);
+  }
+
+  Future<void> _navigateAfterIntro(AuthSession? session) async {
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    final String? savedLanguage = prefs.getString('nmb_lang');
+    if (savedLanguage != null) appLanguage.value = savedLanguage;
+    final bool onboardingSeen =
+        prefs.getBool('srbs_onboarding_seen_v2') ?? false;
+    if (session == null && !onboardingSeen) {
+      context.go('/onboarding');
+      return;
+    }
     final String destination = switch (session?.role) {
       UserRole.student => '/student/home',
       UserRole.driver => '/driver/home',
       UserRole.teacher => '/teacher/class',
       UserRole.admin => '/admin/dashboard',
-      null => '/login',
+      null => '/role-select',
     };
     context.go(destination);
   }

@@ -2,13 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:screenshot/screenshot.dart';
 
 import '../../core/theme/nmb_colors.dart';
 import '../../core/theme/nmb_typography.dart';
 import '../../core/widgets/nmb_dialogs.dart';
+import '../../core/widgets/nmb_visuals.dart';
 import '../../core/widgets/state_views.dart';
 import '../../providers/app_providers.dart';
 import '../../services/auth_service.dart';
+import '../../services/capture_service.dart';
 
 /// Admin shell with a navigation drawer (admin has more sections than fit a
 /// bottom bar, but the design stays friendly, not "corporate dashboard").
@@ -20,8 +23,13 @@ class AdminShell extends ConsumerWidget {
   static const List<(String, String, IconData)> _items =
       <(String, String, IconData)>[
     ('/admin/dashboard', 'Dashboard', Icons.dashboard_rounded),
+    ('/admin/modules', 'All Modules', Icons.dashboard_customize_rounded),
     ('/admin/students', 'Students', Icons.school_rounded),
     ('/admin/documents', 'Documents', Icons.folder_copy_rounded),
+    ('/admin/library', 'Library', Icons.local_library_rounded),
+    ('/admin/feedback', 'Feedback', Icons.feedback_rounded),
+    ('/admin/social-links', 'Social Links', Icons.public_rounded),
+    ('/admin/shivling', 'Shivling', Icons.self_improvement_rounded),
     ('/admin/results', 'Exam Results', Icons.assessment_rounded),
     ('/admin/timetable', 'Timetable', Icons.schedule_rounded),
     ('/admin/notices', 'Notice Board', Icons.campaign_rounded),
@@ -40,6 +48,7 @@ class AdminShell extends ConsumerWidget {
     ('/admin/notifications', 'Notifications', Icons.campaign_rounded),
     ('/admin/trips', 'Trip History', Icons.history_rounded),
     ('/admin/errors', 'Error Reports', Icons.bug_report_rounded),
+    ('/admin/capture', 'Capture & Report', Icons.screenshot_monitor_rounded),
     ('/admin/audit', 'Activity Logs', Icons.receipt_long_rounded),
     ('/admin/settings', 'Settings', Icons.settings_rounded),
   ];
@@ -80,6 +89,13 @@ class AdminShell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final String location = GoRouterState.of(context).matchedLocation;
     final bool online = ref.watch(isOnlineProvider).valueOrNull ?? true;
+    final int bottomIndex = location == '/admin/modules'
+        ? 1
+        : location.startsWith('/admin/monitoring')
+            ? 2
+            : location.startsWith('/admin/settings')
+                ? 3
+                : 0;
 
     // Back button: kisi section me ho → Dashboard; Dashboard pe ho → exit.
     return PopScope(
@@ -101,38 +117,47 @@ class AdminShell extends ConsumerWidget {
             child: Column(
               children: <Widget>[
                 Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Row(
-                    children: <Widget>[
-                      Container(
-                        width: 46,
-                        height: 46,
-                        decoration: BoxDecoration(
-                          color: NmbColors.primary,
-                          borderRadius: BorderRadius.circular(14),
+                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+                  child: NmbGradientHeader(
+                    title: 'SRBS International',
+                    subtitle:
+                        'SRBS International • Admin Console • Android build 56',
+                    icon: Icons.directions_bus_rounded,
+                    trailing: IconButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      color: Colors.white,
+                      icon: const Icon(Icons.close_rounded),
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 12, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: NmbColors.primarySoft,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Row(
+                      children: <Widget>[
+                        Icon(Icons.admin_panel_settings_rounded,
+                            color: NmbColors.primary),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              const Text('Admin workspace',
+                                  style:
+                                      TextStyle(fontWeight: FontWeight.w800)),
+                              Text('Manage school operations',
+                                  style: NmbTypography.caption),
+                            ],
+                          ),
                         ),
-                        child: const Icon(
-                          Icons.directions_bus_rounded,
-                          color: Colors.white,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      const Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            Text(
-                              'Never Miss Bus',
-                              style: NmbTypography.sectionTitle,
-                            ),
-                            Text(
-                              'Admin Console',
-                              style: NmbTypography.caption,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
                 const Divider(),
@@ -151,6 +176,7 @@ class AdminShell extends ConsumerWidget {
                           ),
                           selected: location.startsWith(path),
                           selectedTileColor: NmbColors.primarySoft,
+                          selectedColor: NmbColors.primary,
                           leading: Icon(icon),
                           title: Text(
                             label,
@@ -160,7 +186,13 @@ class AdminShell extends ConsumerWidget {
                                   : FontWeight.w500,
                             ),
                           ),
-                          onTap: () {
+                          onTap: () async {
+                            if (path == '/admin/capture') {
+                              await CaptureService.captureCurrent(
+                                pixelRatio:
+                                    MediaQuery.of(context).devicePixelRatio,
+                              );
+                            }
                             Navigator.of(context).pop();
                             context.go(path);
                           },
@@ -189,7 +221,44 @@ class AdminShell extends ConsumerWidget {
         body: Column(
           children: <Widget>[
             if (!online) const OfflineBanner(),
-            Expanded(child: child),
+            Expanded(
+              child: Screenshot(
+                controller: CaptureService.controller,
+                child: child,
+              ),
+            ),
+          ],
+        ),
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: bottomIndex,
+          labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+          onDestinationSelected: (int index) => context.go(<String>[
+            '/admin/dashboard',
+            '/admin/modules',
+            '/admin/monitoring',
+            '/admin/settings',
+          ][index]),
+          destinations: const <Widget>[
+            NavigationDestination(
+              icon: Icon(Icons.dashboard_outlined),
+              selectedIcon: Icon(Icons.dashboard_rounded),
+              label: 'Home',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.grid_view_outlined),
+              selectedIcon: Icon(Icons.grid_view_rounded),
+              label: 'Modules',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.radar_outlined),
+              selectedIcon: Icon(Icons.radar_rounded),
+              label: 'Monitor',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.settings_outlined),
+              selectedIcon: Icon(Icons.settings_rounded),
+              label: 'Settings',
+            ),
           ],
         ),
       ),

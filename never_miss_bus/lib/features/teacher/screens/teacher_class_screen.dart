@@ -102,11 +102,6 @@ class TeacherClassScreen extends ConsumerWidget {
               : tr('My Class', 'मेरी क्लास'),
         ),
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => UserEditorSheet.show(context, role: 'student'),
-        icon: const Icon(Icons.person_add_alt_1_rounded),
-        label: Text(tr('Add student', 'छात्र जोड़ें')),
-      ),
       body: studentsAsync.when(
         loading: () => const ListSkeleton(),
         error: (Object e, _) => ErrorView(
@@ -135,8 +130,8 @@ class TeacherClassScreen extends ConsumerWidget {
               icon: Icons.groups_outlined,
               title: tr('No students yet', 'अभी छात्र नहीं'),
               message: tr(
-                'Add your first student with the button below.',
-                'Neeche button se pehla student jodo.',
+                'Students are added by the school administrator.',
+                'छात्र केवल स्कूल एडमिन द्वारा जोड़े जाते हैं।',
               ),
             );
           }

@@ -7,6 +7,7 @@ import 'core/constants/app_language.dart';
 import 'core/constants/home_widgets.dart';
 import 'core/constants/nmb_constants.dart';
 import 'core/security/app_lock_manager.dart';
+import 'features/student/student_shell.dart';
 import 'core/theme/app_theme_manager.dart';
 import 'models/app_user.dart';
 import 'providers/app_providers.dart';
@@ -181,6 +182,8 @@ class _NeverMissBusAppState extends ConsumerState<NeverMissBusApp>
                   darkTheme: AppThemeManager.themeData(dark: true),
                   themeMode: dark ? ThemeMode.dark : ThemeMode.light,
                   routerConfig: router,
+                  builder: (BuildContext context, Widget? child) =>
+                      AppLockGate(child: child ?? const SizedBox.shrink()),
                 );
               },
             );

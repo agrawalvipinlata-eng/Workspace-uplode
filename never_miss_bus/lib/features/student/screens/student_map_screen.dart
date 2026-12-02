@@ -198,12 +198,10 @@ class _StudentMapScreenState extends ConsumerState<StudentMapScreen> {
                 ? LatLng(route.schoolLocation.lat, route.schoolLocation.lng)
                 : indiaFallback;
 
-    // 🎨 Map tiles: CartoDB Voyager (light) / Dark Matter (dark) —
-    // dono free, no API key, OSM-based, bahut better design than raw OSM.
-    // OSM standard tiles — 100% free, NO API key. Dark mode = invert
-    // filter (roads/labels readable, night look).
+    // 🎨 Carto Voyager gives a more colorful, Google-Maps-like visual
+    // hierarchy while retaining OpenStreetMap data and no app API key.
     const String tileUrl =
-        'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+        'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
 
     // 🚫 BUS OFF = NO MAP. Jab tak driver trip start nahi karta,
     // student ko sirf ek friendly waiting screen dikhti hai.
@@ -352,13 +350,15 @@ class _StudentMapScreenState extends ConsumerState<StudentMapScreen> {
                   ]),
                   child: TileLayer(
                     urlTemplate: tileUrl,
+                    subdomains: const <String>['a', 'b', 'c', 'd'],
                     userAgentPackageName: 'com.srbs.never_miss_bus',
                   ),
                 )
               else
                 TileLayer(
-                  urlTemplate: tileUrl,
-                  userAgentPackageName: 'com.srbs.never_miss_bus',
+                    urlTemplate: tileUrl,
+                    subdomains: const <String>['a', 'b', 'c', 'd'],
+                    userAgentPackageName: 'com.srbs.never_miss_bus',
                 ),
               if (routePoints.length >= 2)
                 PolylineLayer(

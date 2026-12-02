@@ -317,16 +317,50 @@ class FirestoreService {
     required String routeId,
     required String direction,
   }) async {
-    final DocumentReference<Map<String, dynamic>> ref =
-        await _db.collection('trips').add(<String, dynamic>{
-      'busId': busId,
-      'driverId': driverId,
-      'routeId': routeId,
-      'direction': direction,
-      'status': 'active',
-      'startedAt': FieldValue.serverTimestamp(),
+    // A query-then-add guard is racy: two taps/devices can both observe no
+    // active trip. Serialize creation through one lock document per bus.
+    final DocumentReference<Map<String, dynamic>> lockRef =
+        _db.collection('busTripLocks').doc(busId);
+    return _db.runTransaction<String>((Transaction tx) async {
+      final DocumentSnapshot<Map<String, dynamic>> lock = await tx.get(lockRef);
+      if (lock.exists) {
+        final String? lockedTripId = lock.data()?['tripId'] as String?;
+        if (lockedTripId != null) {
+          final DocumentSnapshot<Map<String, dynamic>> active =
+              await tx.get(_db.collection('trips').doc(lockedTripId));
+          if (active.exists && active.data()?['status'] == 'active') {
+            return lockedTripId;
+          }
+        }
+      }
+
+      final DocumentReference<Map<String, dynamic>> tripRef =
+          _db.collection('trips').doc();
+      tx.set(tripRef, <String, dynamic>{
+        'busId': busId,
+        'driverId': driverId,
+        'routeId': routeId,
+        'direction': direction,
+        'status': 'active',
+        'startedAt': FieldValue.serverTimestamp(),
+      });
+      tx.set(lockRef, <String, dynamic>{
+        'busId': busId,
+        'driverId': driverId,
+        'tripId': tripRef.id,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+      return tripRef.id;
     });
-    return ref.id;
+  }
+
+  Future<void> clearTripLock(String busId, String tripId) async {
+    final DocumentReference<Map<String, dynamic>> ref =
+        _db.collection('busTripLocks').doc(busId);
+    final DocumentSnapshot<Map<String, dynamic>> snapshot = await ref.get();
+    if (snapshot.exists && snapshot.data()?['tripId'] == tripId) {
+      await ref.delete();
+    }
   }
 
   Future<void> endTrip(String tripId) =>

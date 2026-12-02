@@ -157,7 +157,7 @@ class DigitalIdCard extends StatelessWidget {
                     color: NmbColors.accent, size: 16,),
                 const SizedBox(width: 6),
                 Text(
-                  'Verified by school • Never Miss Bus',
+                  'Verified by SRBS International School',
                   style: NmbTypography.caption
                       .copyWith(color: Colors.white70),
                 ),

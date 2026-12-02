@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-
+import 'package:go_router/go_router.dart';
 import '../../core/constants/app_language.dart';
+import '../../core/constants/enums.dart';
 
 import '../../core/constants/nmb_constants.dart';
 import '../../core/theme/app_theme_manager.dart';
@@ -18,7 +18,9 @@ import '../../services/auth_service.dart';
 /// blue curved header with the real bus logo, floating white card with
 /// Student / Staff toggle, clean fields, loading state on the button.
 class LoginScreen extends ConsumerStatefulWidget {
-  const LoginScreen({super.key});
+  const LoginScreen({super.key, required this.role});
+
+  final UserRole role;
 
   @override
   ConsumerState<LoginScreen> createState() => _LoginScreenState();
@@ -27,54 +29,9 @@ class LoginScreen extends ConsumerStatefulWidget {
 class _LoginScreenState extends ConsumerState<LoginScreen> {
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
 
-  bool _studentMode = true;
-  String _lang = 'en'; // 'en' | 'hi'
+  bool get _studentMode => widget.role == UserRole.student;
 
-  @override
-  void initState() {
-    super.initState();
-    _initLanguage();
-  }
-
-  /// FIRST-LOGIN LANGUAGE: pehli baar app khulne par language chooser.
-  Future<void> _initLanguage() async {
-    final SharedPreferences prefs = await SharedPreferences.getInstance();
-    final String? saved = prefs.getString('nmb_lang');
-    if (saved != null) {
-      appLanguage.value = saved;
-      if (mounted) setState(() => _lang = saved);
-      return;
-    }
-    if (!mounted) return;
-    final String? chosen = await showDialog<String>(
-      context: context,
-      barrierDismissible: false,
-      builder: (BuildContext ctx) => AlertDialog(
-        title: const Text('Choose Language / भाषा चुनें'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            ListTile(
-              leading: const Text('🇬🇧', style: TextStyle(fontSize: 24)),
-              title: const Text('English'),
-              onTap: () => Navigator.of(ctx).pop('en'),
-            ),
-            ListTile(
-              leading: const Text('🇮🇳', style: TextStyle(fontSize: 24)),
-              title: const Text('हिंदी (Hinglish)'),
-              onTap: () => Navigator.of(ctx).pop('hi'),
-            ),
-          ],
-        ),
-      ),
-    );
-    final String lang = chosen ?? 'en';
-    await prefs.setString('nmb_lang', lang);
-    appLanguage.value = lang;
-    if (mounted) setState(() => _lang = lang);
-  }
-
-  String t(String en, String hi) => _lang == 'hi' ? hi : en;
+  String t(String en, String hi) => appLanguage.value == 'hi' ? hi : en;
 
   String? _klass;
   String? _section;
@@ -124,7 +81,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     if (!mounted) return;
     setState(() => _loading = false);
     result.when(
-      ok: (_) {},
+      ok: (_) => context.go('/set-password'),
       err: (AppFailure f) => showNmbSnack(
         context,
         _studentMode &&
@@ -146,22 +103,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           children: <Widget>[
             Icon(Icons.help_outline_rounded, color: NmbColors.primary),
             const SizedBox(width: 8),
-            const Expanded(child: Text('Password bhool gaye?')),
+            Expanded(child: Text(t('Forgot password?', 'पासवर्ड भूल गए?'))),
           ],
         ),
-        content: const Text(
-          'Koi baat nahi! 😊\n\n'
-          '1. Apne class teacher ya school office se milo.\n'
-          '2. Wo aapko turant naya password de denge.\n'
-          '3. Naye password se login karke apna khud ka '
-          'password set kar lena.\n\n'
-          'Aapka account safe hai — bina school ke koi '
-          'password change nahi kar sakta.',
-        ),
+        content: Text(t(
+          'No problem!\n\n1. Contact your class teacher or school office.\n2. They will issue a new password.\n3. Sign in with it and set your own password.\n\nYour account stays safe—only the school can change it.',
+          'कोई बात नहीं!\n\n1. अपने क्लास टीचर या स्कूल ऑफिस से संपर्क करें।\n2. स्कूल आपको नया पासवर्ड देगा।\n3. उससे लॉगिन करके अपना पासवर्ड सेट करें।\n\nआपका अकाउंट सुरक्षित है—सिर्फ स्कूल ही पासवर्ड बदल सकता है।',
+        )),
         actions: <Widget>[
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Samajh gaya'),
+            child: Text(t('Understood', 'समझ गया')),
           ),
         ],
       ),
@@ -192,6 +144,20 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           borderSide: BorderSide(color: NmbColors.primary, width: 1.6),
         ),
       );
+
+  IconData _roleIcon(UserRole role) => switch (role) {
+        UserRole.student => Icons.school_rounded,
+        UserRole.teacher => Icons.co_present_rounded,
+        UserRole.admin => Icons.admin_panel_settings_rounded,
+        UserRole.driver => Icons.directions_bus_rounded,
+      };
+
+  String _roleLabel(UserRole role) => switch (role) {
+        UserRole.student => t('Student login', 'विद्यार्थी लॉगिन'),
+        UserRole.teacher => t('Teacher login', 'शिक्षक लॉगिन'),
+        UserRole.admin => t('Admin login', 'एडमिन लॉगिन'),
+        UserRole.driver => t('Driver login', 'ड्राइवर लॉगिन'),
+      };
 
   @override
   Widget build(BuildContext context) {
@@ -237,7 +203,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           ),
                           child: ClipOval(
                             child: Image.asset(
-                              'assets/images/school_logo.png',
+                              'assets/images/school_logo_transparent.png',
                               width: 110,
                               height: 110,
                               fit: BoxFit.cover,
@@ -288,29 +254,20 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: <Widget>[
-                          // ── Role toggle ──
                           Container(
-                            padding: const EdgeInsets.all(4),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 14, vertical: 12),
                             decoration: BoxDecoration(
-                              color: NmbColors.background,
+                              color: NmbColors.primarySoft,
                               borderRadius: BorderRadius.circular(14),
                             ),
                             child: Row(
                               children: <Widget>[
-                                _ToggleTab(
-                                  label: t('Student', 'Student'),
-                                  icon: Icons.school_rounded,
-                                  selected: _studentMode,
-                                  onTap: () =>
-                                      setState(() => _studentMode = true),
-                                ),
-                                _ToggleTab(
-                                  label: 'Driver / Admin',
-                                  icon: Icons.badge_rounded,
-                                  selected: !_studentMode,
-                                  onTap: () =>
-                                      setState(() => _studentMode = false),
-                                ),
+                                Icon(_roleIcon(widget.role),
+                                    color: NmbColors.primary),
+                                const SizedBox(width: 10),
+                                Text(_roleLabel(widget.role),
+                                    style: NmbTypography.cardTitle),
                               ],
                             ),
                           ),
@@ -327,18 +284,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                         children: <Widget>[
                                           Expanded(
                                             flex: 3,
-                                            child: DropdownButtonFormField<
-                                                String>(
+                                            child:
+                                                DropdownButtonFormField<String>(
                                               value: _klass,
                                               decoration: _dec(
                                                 hint: 'Class',
                                                 icon: Icons.class_outlined,
                                               ),
-                                              items: <DropdownMenuItem<
-                                                  String>>[
+                                              items: <DropdownMenuItem<String>>[
                                                 for (final String c
-                                                    in SchoolClasses
-                                                        .classes)
+                                                    in SchoolClasses.classes)
                                                   DropdownMenuItem<String>(
                                                     value: c,
                                                     child: Text('Class $c'),
@@ -346,7 +301,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                               ],
                                               onChanged: (String? v) =>
                                                   setState(
-                                                      () => _klass = v,),
+                                                () => _klass = v,
+                                              ),
                                               validator: (String? v) =>
                                                   v == null
                                                       ? 'Select class'
@@ -356,19 +312,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                           const SizedBox(width: 10),
                                           Expanded(
                                             flex: 2,
-                                            child: DropdownButtonFormField<
-                                                String>(
+                                            child:
+                                                DropdownButtonFormField<String>(
                                               value: _section,
                                               decoration: _dec(
                                                 hint: 'Sec',
-                                                icon: Icons
-                                                    .segment_rounded,
+                                                icon: Icons.segment_rounded,
                                               ),
-                                              items: <DropdownMenuItem<
-                                                  String>>[
+                                              items: <DropdownMenuItem<String>>[
                                                 for (final String s
-                                                    in SchoolClasses
-                                                        .sections)
+                                                    in SchoolClasses.sections)
                                                   DropdownMenuItem<String>(
                                                     value: s,
                                                     child: Text(s),
@@ -376,11 +329,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                               ],
                                               onChanged: (String? v) =>
                                                   setState(
-                                                      () => _section = v,),
+                                                () => _section = v,
+                                              ),
                                               validator: (String? v) =>
-                                                  v == null
-                                                      ? 'Select'
-                                                      : null,
+                                                  v == null ? 'Select' : null,
                                             ),
                                           ),
                                         ],
@@ -388,15 +340,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                       const SizedBox(height: 12),
                                       TextFormField(
                                         controller: _roll,
-                                        keyboardType:
-                                            TextInputType.number,
+                                        keyboardType: TextInputType.number,
                                         decoration: _dec(
                                           hint: 'Roll number',
                                           icon: Icons.tag_rounded,
                                         ),
                                         validator: (String? v) {
-                                          final String r =
-                                              (v ?? '').trim();
+                                          final String r = (v ?? '').trim();
                                           if (r.isEmpty) {
                                             return 'Enter roll number';
                                           }
@@ -411,8 +361,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 : TextFormField(
                                     key: const ValueKey<String>('staff'),
                                     controller: _emailController,
-                                    keyboardType:
-                                        TextInputType.emailAddress,
+                                    keyboardType: TextInputType.emailAddress,
                                     autofillHints: const <String>[
                                       AutofillHints.username,
                                     ],
@@ -451,8 +400,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           Align(
                             alignment: Alignment.centerRight,
                             child: TextButton(
-                              onPressed:
-                                  _loading ? null : _forgotPassword,
+                              onPressed: _loading ? null : _forgotPassword,
                               child: const Text('Forgot password?'),
                             ),
                           ),
@@ -466,8 +414,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               style: FilledButton.styleFrom(
                                 backgroundColor: NmbColors.primary,
                                 shape: RoundedRectangleBorder(
-                                  borderRadius:
-                                      BorderRadius.circular(15),
+                                  borderRadius: BorderRadius.circular(15),
                                 ),
                               ),
                               child: _loading
@@ -478,8 +425,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                         SizedBox(
                                           width: 20,
                                           height: 20,
-                                          child:
-                                              CircularProgressIndicator(
+                                          child: CircularProgressIndicator(
                                             strokeWidth: 2.4,
                                             color: Colors.white,
                                           ),
@@ -512,8 +458,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 ),
                 child: Row(
                   children: <Widget>[
-                    const Icon(Icons.school_outlined,
-                        color: NmbColors.info, size: 22,),
+                    const Icon(
+                      Icons.school_outlined,
+                      color: NmbColors.info,
+                      size: 22,
+                    ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
@@ -534,56 +483,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _ToggleTab extends StatelessWidget {
-  const _ToggleTab({
-    required this.label,
-    required this.icon,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final IconData icon;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: GestureDetector(
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          padding: const EdgeInsets.symmetric(vertical: 11),
-          decoration: BoxDecoration(
-            color: selected ? NmbColors.primary : Colors.transparent,
-            borderRadius: BorderRadius.circular(11),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: <Widget>[
-              Icon(
-                icon,
-                size: 18,
-                color: selected ? Colors.white : NmbColors.textTertiary,
-              ),
-              const SizedBox(width: 7),
-              Text(
-                label,
-                style: NmbTypography.caption.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color:
-                      selected ? Colors.white : NmbColors.textSecondary,
-                ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

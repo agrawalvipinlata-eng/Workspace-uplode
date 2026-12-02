@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'app_theme_manager.dart';
 
-/// Never Miss Bus design-system palette.
+/// SRBS International School colorful design-system palette.
 ///
 /// v2.2+ THEME FIX: brand colors ab STATIC GETTERS hain jo selected theme
 /// se aate hain — isliye theme change karte hi POORA app (har screen, har

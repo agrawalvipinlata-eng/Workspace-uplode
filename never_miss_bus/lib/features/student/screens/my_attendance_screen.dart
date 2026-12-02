@@ -19,8 +19,7 @@ class MyAttendanceScreen extends ConsumerStatefulWidget {
   const MyAttendanceScreen({super.key});
 
   @override
-  ConsumerState<MyAttendanceScreen> createState() =>
-      _MyAttendanceScreenState();
+  ConsumerState<MyAttendanceScreen> createState() => _MyAttendanceScreenState();
 }
 
 class _MyAttendanceScreenState extends ConsumerState<MyAttendanceScreen> {
@@ -33,12 +32,32 @@ class _MyAttendanceScreenState extends ConsumerState<MyAttendanceScreen> {
   }
 
   static const List<String> _monthsEn = <String>[
-    'January', 'February', 'March', 'April', 'May', 'June',
-    'July', 'August', 'September', 'October', 'November', 'December',
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
   ];
   static const List<String> _monthsHi = <String>[
-    'जनवरी', 'फ़रवरी', 'मार्च', 'अप्रैल', 'मई', 'जून',
-    'जुलाई', 'अगस्त', 'सितंबर', 'अक्टूबर', 'नवंबर', 'दिसंबर',
+    'जनवरी',
+    'फ़रवरी',
+    'मार्च',
+    'अप्रैल',
+    'मई',
+    'जून',
+    'जुलाई',
+    'अगस्त',
+    'सितंबर',
+    'अक्टूबर',
+    'नवंबर',
+    'दिसंबर',
   ];
 
   @override
@@ -104,6 +123,25 @@ class _MyAttendanceScreenState extends ConsumerState<MyAttendanceScreen> {
               ),
               const SizedBox(height: 8),
 
+              NmbCard(
+                color: NmbColors.primarySoft,
+                child: Row(
+                  children: <Widget>[
+                    Icon(Icons.calendar_month_rounded,
+                        color: NmbColors.primary, size: 28),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        '${MaterialLocalizations.of(context).formatMediumDate(DateTime.now())}\n${MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay.now())}',
+                        style: NmbTypography.cardTitle,
+                      ),
+                    ),
+                    Text(tr('Today', 'आज'), style: NmbTypography.caption),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+
               // ── Counts ──
               Row(
                 children: <Widget>[
@@ -133,9 +171,7 @@ class _MyAttendanceScreenState extends ConsumerState<MyAttendanceScreen> {
                       value: total > 0
                           ? '${(pct * 100).toStringAsFixed(0)}%'
                           : '—',
-                      fg: pct >= 0.75
-                          ? NmbColors.success
-                          : NmbColors.warning,
+                      fg: pct >= 0.75 ? NmbColors.success : NmbColors.warning,
                       bg: pct >= 0.75
                           ? NmbColors.successSoft
                           : NmbColors.warningSoft,
@@ -160,8 +196,10 @@ class _MyAttendanceScreenState extends ConsumerState<MyAttendanceScreen> {
                   const SizedBox(width: 14),
                   _legend(NmbColors.danger, tr('Absent', 'अनुपस्थित')),
                   const SizedBox(width: 14),
-                  _legend(NmbColors.divider,
-                      tr('No record', 'रिकॉर्ड नहीं'),),
+                  _legend(
+                    NmbColors.divider,
+                    tr('No record', 'रिकॉर्ड नहीं'),
+                  ),
                 ],
               ),
               const SizedBox(height: 20),
@@ -170,16 +208,20 @@ class _MyAttendanceScreenState extends ConsumerState<MyAttendanceScreen> {
               FilledButton.icon(
                 onPressed: () => context.go('/student/home/leave'),
                 icon: const Icon(Icons.edit_note_rounded),
-                label: Text(tr('Send Leave Application (Online)',
-                    'छुट्टी की अर्ज़ी भेजें (ऑनलाइन)',),),
+                label: Text(
+                  tr(
+                    'Send Leave Application (Online)',
+                    'छुट्टी की अर्ज़ी भेजें (ऑनलाइन)',
+                  ),
+                ),
               ),
               const SizedBox(height: 6),
               Text(
                 tr(
                   'Absent rehna ho to school ko app se hi application '
-                  'bhej do — office jaane ki zaroorat nahi.',
+                      'bhej do — office jaane ki zaroorat nahi.',
                   'अनुपस्थित रहना हो तो ऐप से ही अर्ज़ी भेज दो — '
-                  'ऑफिस जाने की ज़रूरत नहीं।',
+                      'ऑफिस जाने की ज़रूरत नहीं।',
                 ),
                 textAlign: TextAlign.center,
                 style: NmbTypography.caption,
@@ -238,8 +280,10 @@ class _CountBox extends StatelessWidget {
         children: <Widget>[
           Icon(icon, color: fg, size: 20),
           const SizedBox(height: 4),
-          Text(value,
-              style: NmbTypography.screenTitle.copyWith(color: fg),),
+          Text(
+            value,
+            style: NmbTypography.screenTitle.copyWith(color: fg),
+          ),
           Text(label, style: NmbTypography.caption),
         ],
       ),
@@ -301,18 +345,16 @@ class _AttendanceCalendar extends StatelessWidget {
           decoration: BoxDecoration(
             color: bg,
             borderRadius: BorderRadius.circular(10),
-            border: isToday
-                ? Border.all(color: NmbColors.primary, width: 2)
-                : null,
+            border:
+                isToday ? Border.all(color: NmbColors.primary, width: 2) : null,
           ),
           child: Center(
             child: Text(
               '$day',
               style: TextStyle(
                 fontSize: 13,
-                fontWeight: mark != null || isToday
-                    ? FontWeight.w800
-                    : FontWeight.w500,
+                fontWeight:
+                    mark != null || isToday ? FontWeight.w800 : FontWeight.w500,
                 color: fg,
               ),
             ),

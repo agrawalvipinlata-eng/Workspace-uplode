@@ -1,6 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- ── Never Miss Bus permissions ─────────────────────────────── -->
+    <!-- ── SRBS International School permissions ──────────────────── -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <!-- Driver GPS while a trip is active -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
@@ -46,7 +46,7 @@
         </activity>
 
         <!-- 📱 Phone HOME SCREEN widget (Duolingo style) — long-press home
-             screen → Widgets → Never Miss Bus → drag to add -->
+             screen → Widgets → SRBS International School → drag to add -->
         <receiver
             android:name=".NmbHomeWidget"
             android:exported="true"

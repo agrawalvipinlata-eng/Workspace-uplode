@@ -29,18 +29,22 @@ class _StudentSettingsScreenState extends ConsumerState<StudentSettingsScreen> {
   bool _tripAlerts = true;
   bool _approachingAlerts = true;
   bool _announcementAlerts = true;
+  bool _introEnabled = true;
   PermissionStatus? _notifPermission;
 
   @override
   void initState() {
     super.initState();
+    SharedPreferences.getInstance().then((SharedPreferences prefs) {
+      if (mounted) {
+        setState(
+            () => _introEnabled = prefs.getBool('srbs_intro_enabled') ?? true);
+      }
+    });
     Permission.notification.status.then((PermissionStatus s) {
       if (mounted) setState(() => _notifPermission = s);
     });
   }
-
-  final TextEditingController _selfPhone = TextEditingController();
-  final TextEditingController _selfAddress = TextEditingController();
 
   Future<void> _saveSettings() async {
     final AuthSession? session = ref.read(currentSessionProvider);
@@ -51,12 +55,6 @@ class _StudentSettingsScreenState extends ConsumerState<StudentSettingsScreen> {
         'tripAlerts': _tripAlerts,
         'approachingAlerts': _approachingAlerts,
         'announcementAlerts': _announcementAlerts,
-        // STUDENT SELF-EDIT: apna contact update (settings me — safe,
-        // rules allow; school records untouched)
-        if (_selfPhone.text.trim().isNotEmpty)
-          'parentPhoneSelf': _selfPhone.text.trim(),
-        if (_selfAddress.text.trim().isNotEmpty)
-          'addressSelf': _selfAddress.text.trim(),
       },
     );
     if (mounted)
@@ -78,13 +76,6 @@ class _StudentSettingsScreenState extends ConsumerState<StudentSettingsScreen> {
       );
       if (open) await openAppSettings();
     }
-  }
-
-  @override
-  void dispose() {
-    _selfPhone.dispose();
-    _selfAddress.dispose();
-    super.dispose();
   }
 
   @override
@@ -167,6 +158,23 @@ class _StudentSettingsScreenState extends ConsumerState<StudentSettingsScreen> {
               onPressed: _saveSettings,
               child: const Text('Save preferences'),
             ),
+            const SizedBox(height: 12),
+            NmbCard(
+              padding: EdgeInsets.zero,
+              child: SwitchListTile.adaptive(
+                value: _introEnabled,
+                onChanged: (bool value) async {
+                  final SharedPreferences prefs =
+                      await SharedPreferences.getInstance();
+                  await prefs.setBool('srbs_intro_enabled', value);
+                  if (mounted) setState(() => _introEnabled = value);
+                },
+                secondary: const Icon(Icons.ondemand_video_rounded),
+                title: Text(tr('Show intro video', 'इंट्रो वीडियो दिखाएं')),
+                subtitle: Text(tr('Play the school intro when the app opens',
+                    'ऐप खुलते समय स्कूल का इंट्रो चलाएं')),
+              ),
+            ),
             const SizedBox(height: 24),
             const Text('Language / भाषा', style: NmbTypography.sectionTitle),
             const SizedBox(height: 10),
@@ -182,10 +190,34 @@ class _StudentSettingsScreenState extends ConsumerState<StudentSettingsScreen> {
                   Expanded(child: Text(tr('App language', 'ऐप की भाषा'))),
                   TextButton(
                     onPressed: () async {
+                      final String? next = await showModalBottomSheet<String>(
+                        context: context,
+                        showDragHandle: true,
+                        builder: (BuildContext sheetContext) =>
+                            ListView.builder(
+                          shrinkWrap: true,
+                          itemCount: supportedLanguages.length,
+                          itemBuilder: (_, int index) {
+                            final SupportedLanguage language =
+                                supportedLanguages[index];
+                            return ListTile(
+                              leading: Text(language.flag,
+                                  style: const TextStyle(fontSize: 24)),
+                              title: Text(language.nativeName),
+                              subtitle: Text(language.englishName),
+                              trailing: appLanguage.value == language.code
+                                  ? Icon(Icons.check_circle,
+                                      color: NmbColors.primary)
+                                  : null,
+                              onTap: () =>
+                                  Navigator.of(sheetContext).pop(language.code),
+                            );
+                          },
+                        ),
+                      );
+                      if (next == null) return;
                       final SharedPreferences prefs =
                           await SharedPreferences.getInstance();
-                      final String cur = prefs.getString('nmb_lang') ?? 'en';
-                      final String next = cur == 'en' ? 'hi' : 'en';
                       await prefs.setString('nmb_lang', next);
                       // INSTANT: global notifier update — poori app me
                       // language turant badal jaati hai (restart nahi).
@@ -194,9 +226,7 @@ class _StudentSettingsScreenState extends ConsumerState<StudentSettingsScreen> {
                         setState(() {});
                         showNmbSnack(
                           context,
-                          next == 'hi'
-                              ? 'भाषा बदल गई ✓ (हिंदी)'
-                              : 'Language changed ✓ (English)',
+                          '${languageName(next)} ✓',
                           isSuccess: true,
                         );
                       }
@@ -204,7 +234,7 @@ class _StudentSettingsScreenState extends ConsumerState<StudentSettingsScreen> {
                     child: ValueListenableBuilder<String>(
                       valueListenable: appLanguage,
                       builder: (_, String lang, __) => Text(
-                        lang == 'hi' ? 'हिंदी → EN' : 'EN → हिंदी',
+                        languageName(lang),
                         style: const TextStyle(
                           fontWeight: FontWeight.w700,
                         ),
@@ -215,57 +245,46 @@ class _StudentSettingsScreenState extends ConsumerState<StudentSettingsScreen> {
               ),
             ),
             const SizedBox(height: 24),
-            // ── THEME PICKER: 4 themes, tap = poora app naya color ──
-            Text(tr('App Theme', 'ऐप थीम'), style: NmbTypography.sectionTitle),
-            const SizedBox(height: 10),
             NmbCard(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               child: ValueListenableBuilder<AppThemeOption>(
                 valueListenable: AppThemeManager.current,
-                builder: (BuildContext ctx, AppThemeOption cur, _) {
-                  return Column(
-                    children: <Widget>[
-                      for (final AppThemeOption t in AppThemeManager.themes)
-                        ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          leading: Container(
-                            width: 40,
-                            height: 40,
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                colors: <Color>[
-                                  t.primaryDark,
-                                  t.primary,
-                                ],
-                              ),
-                              borderRadius: BorderRadius.circular(12),
+                builder: (_, AppThemeOption theme, __) => ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading:
+                      Text(theme.emoji, style: const TextStyle(fontSize: 25)),
+                  title: Text(tr('App theme', 'ऐप थीम')),
+                  subtitle: Text(theme.name),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () async {
+                    final String? id = await showModalBottomSheet<String>(
+                      context: context,
+                      showDragHandle: true,
+                      builder: (BuildContext sheet) => ListView(
+                        shrinkWrap: true,
+                        children: <Widget>[
+                          for (final AppThemeOption option
+                              in AppThemeManager.themes)
+                            ListTile(
+                              leading: Text(option.emoji,
+                                  style: const TextStyle(fontSize: 25)),
+                              title: Text(option.name),
+                              subtitle: Text(option.nameHi),
+                              trailing: option.id == theme.id
+                                  ? Icon(Icons.check_circle,
+                                      color: option.primary)
+                                  : null,
+                              onTap: () => Navigator.of(sheet).pop(option.id),
                             ),
-                            child: Center(
-                              child: Text(
-                                t.emoji,
-                                style: const TextStyle(fontSize: 18),
-                              ),
-                            ),
-                          ),
-                          title: Text(
-                            appLanguage.value == 'hi' ? t.nameHi : t.name,
-                          ),
-                          trailing: cur.id == t.id
-                              ? Icon(
-                                  Icons.check_circle_rounded,
-                                  color: t.primary,
-                                )
-                              : const Icon(
-                                  Icons.radio_button_unchecked_rounded,
-                                  color: NmbColors.textTertiary,
-                                ),
-                          onTap: () => AppThemeManager.set(t.id),
-                        ),
-                    ],
-                  );
-                },
+                        ],
+                      ),
+                    );
+                    if (id != null) await AppThemeManager.set(id);
+                  },
+                ),
               ),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             NmbCard(
               padding: EdgeInsets.zero,
               child: ValueListenableBuilder<bool>(
@@ -295,7 +314,33 @@ class _StudentSettingsScreenState extends ConsumerState<StudentSettingsScreen> {
                     SwitchListTile.adaptive(
                   value: locked,
                   onChanged: (bool value) async {
-                    final bool ok = await AppLockManager.setEnabled(value);
+                    String? chosen = AppLockManager.method.value;
+                    if (value) {
+                      chosen = await showDialog<String>(
+                        context: context,
+                        builder: (BuildContext dialog) => AlertDialog(
+                          title: Text(tr('Choose app lock', 'ऐप लॉक चुनें')),
+                          content: Text(tr(
+                              'Choose one method. Fingerprint uses biometric authentication; device password uses your phone PIN/password.',
+                              'एक तरीका चुनें। Fingerprint biometric इस्तेमाल करता है और device password आपके फोन का PIN/password इस्तेमाल करता है।')),
+                          actions: <Widget>[
+                            TextButton(
+                              onPressed: () => Navigator.pop(dialog, 'device'),
+                              child: Text(tr('Device PIN / Password',
+                                  'फोन PIN / पासवर्ड')),
+                            ),
+                            FilledButton(
+                              onPressed: () =>
+                                  Navigator.pop(dialog, 'fingerprint'),
+                              child: Text(tr('Fingerprint', 'फिंगरप्रिंट')),
+                            ),
+                          ],
+                        ),
+                      );
+                      if (chosen == null) return;
+                    }
+                    final bool ok = await AppLockManager.setEnabled(value,
+                        unlockMethod: chosen);
                     if (!ok && context.mounted) {
                       showNmbSnack(
                         context,
@@ -312,39 +357,6 @@ class _StudentSettingsScreenState extends ConsumerState<StudentSettingsScreen> {
                         'ऐप खोलते समय फोन PIN या biometric लगाएं'),
                   ),
                 ),
-              ),
-            ),
-            const SizedBox(height: 24),
-            const Text(
-              'My Contact Info (self-update)',
-              style: NmbTypography.sectionTitle,
-            ),
-            const SizedBox(height: 10),
-            NmbCard(
-              child: Column(
-                children: <Widget>[
-                  TextField(
-                    controller: _selfPhone,
-                    keyboardType: TextInputType.phone,
-                    decoration: const InputDecoration(
-                      hintText: 'Parent mobile number (update)',
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  TextField(
-                    controller: _selfAddress,
-                    maxLines: 2,
-                    decoration: const InputDecoration(
-                      hintText: 'Home address (update)',
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  const Text(
-                    'Save preferences dabao — school ko update dikh '
-                    'jayega.',
-                    style: NmbTypography.caption,
-                  ),
-                ],
               ),
             ),
             const SizedBox(height: 24),

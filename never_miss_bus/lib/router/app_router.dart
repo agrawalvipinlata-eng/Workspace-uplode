@@ -8,7 +8,9 @@ import '../features/admin/screens/admin_audit_logs_screen.dart';
 import '../features/admin/screens/admin_error_reports_screen.dart';
 import '../features/admin/screens/admin_buses_screen.dart';
 import '../features/admin/screens/admin_dashboard_screen.dart';
+import '../features/admin/screens/admin_modules_screen.dart';
 import '../features/admin/screens/admin_documents_screen.dart';
+import '../features/admin/screens/admin_library_screen.dart';
 import '../features/admin/screens/admin_results_screen.dart';
 import '../features/admin/screens/admin_timetable_screen.dart';
 import '../features/admin/screens/admin_notice_board_screen.dart';
@@ -25,6 +27,9 @@ import '../features/admin/screens/teacher_attendance_screen.dart';
 import '../features/admin/screens/admin_trip_history_screen.dart';
 import '../features/auth/login_screen.dart';
 import '../features/auth/splash_screen.dart';
+import '../features/auth/onboarding_screen.dart';
+import '../features/auth/language_selection_screen.dart';
+import '../features/auth/role_selection_screen.dart';
 import '../features/driver/driver_shell.dart';
 import '../features/driver/screens/driver_home_screen.dart';
 import '../features/driver/screens/driver_profile_screen.dart';
@@ -35,21 +40,25 @@ import '../features/teacher/screens/teacher_class_screen.dart';
 import '../features/teacher/screens/teacher_applications_screen.dart';
 import '../features/teacher/screens/teacher_profile_screen.dart';
 import '../features/teacher/screens/teacher_schoolwork_screen.dart';
+import '../features/teacher/screens/teacher_timetable_screen.dart';
+import '../features/shared/library_screen.dart';
 import '../features/student/screens/homework_screen.dart';
 import '../features/student/screens/student_alerts_screen.dart';
 import '../features/student/screens/student_bus_details_screen.dart';
 import '../features/student/screens/student_home_screen.dart';
 import '../features/student/screens/student_map_screen.dart';
 import '../features/student/screens/student_modules_screen.dart';
-import '../features/student/screens/parent_dashboard_screen.dart';
 import '../features/student/screens/student_results_screen.dart';
 import '../features/student/screens/student_timetable_screen.dart';
 import '../features/student/screens/student_notice_board_screen.dart';
 import '../features/student/screens/student_fee_receipt_screen.dart';
 import '../features/student/screens/student_progress_screen.dart';
-import '../features/student/screens/student_documents_screen.dart';
+import '../features/student/screens/student_ai_doubt_screen.dart';
+import '../features/student/screens/class_teacher_information_screen.dart';
 import '../features/student/screens/student_profile_screen.dart';
 import '../features/shared/privacy_policy_screen.dart';
+import '../features/shared/capture_report_screen.dart';
+import '../features/shared/school_services_screen.dart';
 import '../features/student/screens/change_password_screen.dart';
 import '../features/student/screens/customize_home_screen.dart';
 import '../features/student/screens/leave_application_screen.dart';
@@ -81,10 +90,17 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((Ref ref) {
       }
       final AuthSession? session = async.valueOrNull;
       final String loc = state.matchedLocation;
-      final bool onAuthScreen = loc == '/login' || loc == '/splash';
+      final bool onAuthScreen = loc == '/login' ||
+          loc == '/splash' ||
+          loc == '/onboarding' ||
+          loc == '/language' ||
+          loc == '/role-select' ||
+          loc == '/set-password' ||
+          loc.startsWith('/login/');
 
       if (loc == '/splash') return null;
-      if (session == null) return onAuthScreen ? null : '/login';
+      if (session == null) return onAuthScreen ? null : '/role-select';
+      if (loc == '/set-password') return null;
 
       final String home = switch (session.role) {
         UserRole.student => '/student/home',
@@ -100,7 +116,35 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((Ref ref) {
     },
     routes: <RouteBase>[
       GoRoute(path: '/splash', builder: (_, __) => const SplashScreen()),
-      GoRoute(path: '/login', builder: (_, __) => const LoginScreen()),
+      GoRoute(
+        path: '/onboarding',
+        builder: (_, __) => const OnboardingScreen(),
+      ),
+      GoRoute(
+        path: '/language',
+        builder: (_, __) => const LanguageSelectionScreen(),
+      ),
+      GoRoute(
+        path: '/role-select',
+        builder: (_, __) => const RoleSelectionScreen(),
+      ),
+      GoRoute(
+        path: '/set-password',
+        builder: (_, __) => const ChangePasswordScreen(forced: true),
+      ),
+      GoRoute(
+        path: '/login/:role',
+        builder: (_, GoRouterState state) {
+          final UserRole role =
+              UserRole.tryParse(state.pathParameters['role']) ??
+                  UserRole.student;
+          return LoginScreen(role: role);
+        },
+      ),
+      GoRoute(
+        path: '/login',
+        redirect: (_, __) => '/role-select',
+      ),
 
       // ── Student shell ────────────────────────────────────────────────
       StatefulShellRoute.indexedStack(
@@ -138,10 +182,6 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((Ref ref) {
                     builder: (_, __) => const HomeworkScreen(),
                   ),
                   GoRoute(
-                    path: 'parent-dashboard',
-                    builder: (_, __) => const ParentDashboardScreen(),
-                  ),
-                  GoRoute(
                     path: 'results',
                     builder: (_, __) => const StudentResultsScreen(),
                   ),
@@ -162,8 +202,34 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((Ref ref) {
                     builder: (_, __) => const StudentProgressScreen(),
                   ),
                   GoRoute(
-                    path: 'documents',
-                    builder: (_, __) => const StudentDocumentsScreen(),
+                    path: 'ai-doubt',
+                    builder: (_, __) => const StudentAiDoubtScreen(),
+                  ),
+                  GoRoute(
+                    path: 'class-teacher',
+                    builder: (_, __) => const ClassTeacherInformationScreen(),
+                  ),
+                  GoRoute(
+                    path: 'library',
+                    builder: (_, __) => const LibraryScreen(),
+                  ),
+                  GoRoute(
+                    path: 'feedback',
+                    builder: (_, __) => const SchoolServicesScreen(
+                      section: SchoolServiceSection.feedback,
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'social-links',
+                    builder: (_, __) => const SchoolServicesScreen(
+                      section: SchoolServiceSection.social,
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'shivling',
+                    builder: (_, __) => const SchoolServicesScreen(
+                      section: SchoolServiceSection.shiva,
+                    ),
                   ),
                 ],
               ),
@@ -209,8 +275,7 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((Ref ref) {
                   ),
                   GoRoute(
                     path: 'password',
-                    builder: (_, __) =>
-                        const ChangePasswordScreen(forced: true),
+                    builder: (_, __) => const ChangePasswordScreen(),
                   ),
                 ],
               ),
@@ -264,6 +329,22 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((Ref ref) {
               ),
             ],
           ),
+          StatefulShellBranch(
+            routes: <RouteBase>[
+              GoRoute(
+                path: '/teacher/timetable',
+                builder: (_, __) => const TeacherTimetableScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: <RouteBase>[
+              GoRoute(
+                path: '/teacher/library',
+                builder: (_, __) => const LibraryScreen(),
+              ),
+            ],
+          ),
         ],
       ),
 
@@ -308,12 +389,38 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((Ref ref) {
             builder: (_, __) => const AdminDashboardScreen(),
           ),
           GoRoute(
+            path: '/admin/modules',
+            builder: (_, __) => const AdminModulesScreen(),
+          ),
+          GoRoute(
             path: '/admin/students',
             builder: (_, __) => const AdminStudentsScreen(),
           ),
           GoRoute(
             path: '/admin/documents',
             builder: (_, __) => const AdminDocumentsScreen(),
+          ),
+          GoRoute(
+            path: '/admin/library',
+            builder: (_, __) => const AdminLibraryScreen(),
+          ),
+          GoRoute(
+            path: '/admin/feedback',
+            builder: (_, __) => const SchoolServicesScreen(
+              section: SchoolServiceSection.feedback,
+            ),
+          ),
+          GoRoute(
+            path: '/admin/social-links',
+            builder: (_, __) => const SchoolServicesScreen(
+              section: SchoolServiceSection.social,
+            ),
+          ),
+          GoRoute(
+            path: '/admin/shivling',
+            builder: (_, __) => const SchoolServicesScreen(
+              section: SchoolServiceSection.shiva,
+            ),
           ),
           GoRoute(
             path: '/admin/results',
@@ -370,6 +477,10 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((Ref ref) {
           GoRoute(
             path: '/admin/errors',
             builder: (_, __) => const AdminErrorReportsScreen(),
+          ),
+          GoRoute(
+            path: '/admin/capture',
+            builder: (_, __) => const CaptureReportScreen(),
           ),
           GoRoute(
             path: '/admin/audit',

@@ -42,8 +42,7 @@ class StudentShell extends ConsumerWidget {
       return const ChangePasswordScreen(forced: true);
     }
 
-    return AppLockGate(
-      child: PopScope(
+    return PopScope(
         canPop: false,
         onPopInvokedWithResult: (bool didPop, Object? result) {
           if (!didPop) _handleBack(context);
@@ -99,8 +98,7 @@ class StudentShell extends ConsumerWidget {
             ],
           ),
         ),
-      ),
-    );
+      );
   }
 }
 
@@ -120,6 +118,12 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (AppLockManager.enabled.value && mounted) {
+        setState(() => _locked = true);
+        _unlock();
+      }
+    });
   }
 
   @override

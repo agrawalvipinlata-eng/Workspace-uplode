@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// THEME SYSTEM — 4 themes, poore app ka color turant badalta hai.
-/// (App-level ValueListenableBuilder rebuild karta hai — language jaisa.)
+/// SRBS school palette themes. The app keeps the same typography and layout;
+/// only the coordinated school colors change.
 class AppThemeOption {
   const AppThemeOption({
     required this.id,
@@ -26,40 +26,40 @@ class AppThemeOption {
 class AppThemeManager {
   static const List<AppThemeOption> themes = <AppThemeOption>[
     AppThemeOption(
-      id: 'blue',
-      name: 'Classic Blue',
-      nameHi: 'क्लासिक नीला',
-      primary: Color(0xFF2557D6),
-      primaryDark: Color(0xFF1A3FA0),
-      accent: Color(0xFFFFB300),
-      emoji: '🔵',
-    ),
-    AppThemeOption(
-      id: 'srbs',
-      name: 'SRBS Sky (School Logo)',
-      nameHi: 'SRBS आसमानी (स्कूल लोगो)',
-      primary: Color(0xFF00A7DE), // logo ka sky-blue
-      primaryDark: Color(0xFF0072A8),
-      accent: Color(0xFFE31E24), // logo ka red
+      id: 'srbs-green',
+      name: 'Garden Green',
+      nameHi: 'गार्डन ग्रीन',
+      primary: Color(0xFF16834A),
+      primaryDark: Color(0xFF075C35),
+      accent: Color(0xFFE33B31),
       emoji: '🏫',
     ),
     AppThemeOption(
-      id: 'green',
-      name: 'Fresh Green',
-      nameHi: 'हरा',
-      primary: Color(0xFF1E8E3E),
-      primaryDark: Color(0xFF14602B),
-      accent: Color(0xFFFFB300),
-      emoji: '🟢',
+      id: 'srbs-blue',
+      name: 'Sky Blue',
+      nameHi: 'स्काई ब्लू',
+      primary: Color(0xFF1976B8),
+      primaryDark: Color(0xFF0B4F83),
+      accent: Color(0xFFF3A712),
+      emoji: '🌤️',
     ),
     AppThemeOption(
-      id: 'navy',
-      name: 'Royal Navy',
-      nameHi: 'गहरा नीला',
-      primary: Color(0xFF3B4B8C),
-      primaryDark: Color(0xFF232D54),
-      accent: Color(0xFFFF7043),
-      emoji: '🟣',
+      id: 'srbs-coral',
+      name: 'Coral Energy',
+      nameHi: 'कोरल एनर्जी',
+      primary: Color(0xFFD94B45),
+      primaryDark: Color(0xFF9E292A),
+      accent: Color(0xFF16834A),
+      emoji: '🌈',
+    ),
+    AppThemeOption(
+      id: 'srbs-purple',
+      name: 'Knowledge Purple',
+      nameHi: 'नॉलेज पर्पल',
+      primary: Color(0xFF6B55C7),
+      primaryDark: Color(0xFF45338F),
+      accent: Color(0xFFE17720),
+      emoji: '📚',
     ),
   ];
 
@@ -75,8 +75,7 @@ class AppThemeManager {
   static Future<void> load() async {
     try {
       final SharedPreferences p = await SharedPreferences.getInstance();
-      final String? id = p.getString('nmb_theme');
-      if (id != null) current.value = byId(id);
+      current.value = byId(p.getString('nmb_theme') ?? themes.first.id);
       darkMode.value = p.getBool('nmb_dark_mode') ?? false;
     } catch (_) {}
   }
@@ -85,7 +84,7 @@ class AppThemeManager {
     current.value = byId(id);
     try {
       final SharedPreferences p = await SharedPreferences.getInstance();
-      await p.setString('nmb_theme', id);
+      await p.setString('nmb_theme', current.value.id);
     } catch (_) {}
   }
 
@@ -100,6 +99,12 @@ class AppThemeManager {
   /// ThemeData current theme colors ke saath.
   static ThemeData themeData({bool dark = false}) {
     final AppThemeOption t = current.value;
+    final Color background =
+        dark ? const Color(0xFF111827) : const Color(0xFFF7F9FC);
+    final Color surface = dark ? const Color(0xFF182235) : Colors.white;
+    final Color text = dark ? Colors.white : const Color(0xFF17233B);
+    final Color muted =
+        dark ? const Color(0xFFB8C2D4) : const Color(0xFF647087);
     final ColorScheme scheme = ColorScheme.fromSeed(
       seedColor: t.primary,
       primary: t.primary,
@@ -110,33 +115,138 @@ class AppThemeManager {
       useMaterial3: true,
       brightness: dark ? Brightness.dark : Brightness.light,
       colorScheme: scheme,
-      scaffoldBackgroundColor:
-          dark ? const Color(0xFF101522) : const Color(0xFFF6F8FC),
+      fontFamily: 'Roboto',
+      visualDensity: VisualDensity.adaptivePlatformDensity,
+      scaffoldBackgroundColor: background,
       appBarTheme: AppBarTheme(
-        backgroundColor:
-            dark ? const Color(0xFF101522) : const Color(0xFFF6F8FC),
-        foregroundColor: dark ? Colors.white : const Color(0xFF17233B),
+        backgroundColor: background,
+        foregroundColor: text,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
+        scrolledUnderElevation: 0,
         centerTitle: false,
         titleTextStyle: TextStyle(
-          fontSize: 22,
-          fontWeight: FontWeight.w700,
-          color: dark ? Colors.white : const Color(0xFF17233B),
+          fontSize: 21,
+          fontWeight: FontWeight.w800,
+          letterSpacing: -0.2,
+          color: text,
         ),
+      ),
+      cardTheme: CardTheme(
+        color: surface,
+        elevation: 0,
+        margin: EdgeInsets.zero,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      ),
+      dividerTheme: DividerThemeData(
+        color:
+            dark ? Colors.white.withOpacity(0.10) : t.primary.withOpacity(0.10),
+        thickness: 1,
+        space: 1,
+      ),
+      drawerTheme: DrawerThemeData(
+        backgroundColor: surface,
+        surfaceTintColor: Colors.transparent,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.horizontal(right: Radius.circular(28)),
+        ),
+      ),
+      dialogTheme: DialogTheme(
+        backgroundColor: surface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        titleTextStyle:
+            TextStyle(color: text, fontSize: 20, fontWeight: FontWeight.w800),
+        contentTextStyle: TextStyle(color: muted, fontSize: 14, height: 1.45),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: surface,
+        surfaceTintColor: Colors.transparent,
+        showDragHandle: true,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        ),
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: t.primary.withOpacity(0.08),
+        selectedColor: t.primary.withOpacity(0.16),
+        labelStyle:
+            TextStyle(color: text, fontSize: 12, fontWeight: FontWeight.w700),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+        side: BorderSide.none,
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+      ),
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        color: t.primary,
+        linearTrackColor: t.primary.withOpacity(0.10),
+        circularTrackColor: t.primary.withOpacity(0.10),
+      ),
+      listTileTheme: ListTileThemeData(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+        iconColor: t.primary,
+        textColor: text,
+        subtitleTextStyle: TextStyle(color: muted, fontSize: 13),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           minimumSize: const Size.fromHeight(54),
           backgroundColor: t.primary,
+          foregroundColor: Colors.white,
+          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(15),
           ),
         ),
       ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size.fromHeight(52),
+          foregroundColor: t.primary,
+          side: BorderSide(color: t.primary.withOpacity(0.35)),
+          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+        ),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: surface,
+        hintStyle: TextStyle(color: muted, fontSize: 14),
+        labelStyle: TextStyle(color: muted, fontSize: 14),
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(15),
+          borderSide: BorderSide(color: t.primary.withOpacity(0.12)),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(15),
+          borderSide: BorderSide(color: t.primary.withOpacity(0.12)),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(15),
+          borderSide: BorderSide(color: t.primary, width: 1.8),
+        ),
+      ),
+      tabBarTheme: TabBarTheme(
+        labelColor: t.primary,
+        unselectedLabelColor: muted,
+        labelStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+        unselectedLabelStyle:
+            const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+        indicatorColor: t.primary,
+        indicatorSize: TabBarIndicatorSize.tab,
+        dividerColor: t.primary.withOpacity(0.08),
+      ),
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: Colors.white,
+        backgroundColor: surface,
         indicatorColor: t.primary.withOpacity(0.15),
         height: 68,
+        labelTextStyle: WidgetStatePropertyAll(
+          TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: muted),
+        ),
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,

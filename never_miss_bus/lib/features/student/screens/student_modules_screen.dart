@@ -19,9 +19,7 @@ class _StudentModulesScreenState extends State<StudentModulesScreen> {
   String _query = '';
 
   static const List<_ModuleGroup> _groups = <_ModuleGroup>[
-    _ModuleGroup('Academic', Icons.school_rounded, <_ModuleItem>[
-      _ModuleItem('Parent dashboard', 'Attendance, fees and updates',
-          Icons.dashboard_rounded, '/student/home/parent-dashboard'),
+    _ModuleGroup('Academics', Icons.school_rounded, <_ModuleItem>[
       _ModuleItem('Exam & Result', 'Marks, grades and percentage',
           Icons.assessment_rounded, '/student/home/results'),
       _ModuleItem('Timetable', 'Weekly class periods', Icons.schedule_rounded,
@@ -30,20 +28,24 @@ class _StudentModulesScreenState extends State<StudentModulesScreen> {
           Icons.campaign_rounded, '/student/home/notices'),
       _ModuleItem('Fee receipts', 'Paid, due and payment history',
           Icons.receipt_long_rounded, '/student/home/fees'),
-      _ModuleItem('My Progress', 'Attendance, results and feedback',
-          Icons.insights_rounded, '/student/home/progress'),
-      _ModuleItem('My Documents', 'Certificates and school records',
-          Icons.folder_copy_rounded, '/student/home/documents'),
-      _ModuleItem('Homework', 'Daily class work', Icons.menu_book_rounded,
-          '/student/home/homework'),
       _ModuleItem('Attendance', 'View your attendance',
           Icons.fact_check_rounded, '/student/home/attendance'),
+    ]),
+    _ModuleGroup('Learning Hub', Icons.auto_stories_rounded, <_ModuleItem>[
+      _ModuleItem('Library', 'Legal books and audio learning',
+          Icons.local_library_rounded, '/student/home/library'),
+      _ModuleItem('Homework', 'Daily class work', Icons.menu_book_rounded,
+          '/student/home/homework'),
+      _ModuleItem('Class Teacher Information', 'Name, photo and phone number',
+          Icons.co_present_rounded, '/student/home/class-teacher'),
+      _ModuleItem('My Progress', 'Attendance, results and growth',
+          Icons.insights_rounded, '/student/home/progress'),
       _ModuleItem('Daily diary', 'Teacher diary and notes',
           Icons.edit_note_rounded, '/student/home/homework'),
       _ModuleItem('Class remarks', 'Homework and achievement notes',
           Icons.star_rounded, '/student/profile'),
     ]),
-    _ModuleGroup('Bus & safety', Icons.directions_bus_rounded, <_ModuleItem>[
+    _ModuleGroup('Bus & Safety', Icons.directions_bus_rounded, <_ModuleItem>[
       _ModuleItem('Track my bus', 'Live location and ETA', Icons.map_rounded,
           '/student/map'),
       _ModuleItem('My stop', 'Route and stop details', Icons.pin_drop_rounded,
@@ -53,7 +55,15 @@ class _StudentModulesScreenState extends State<StudentModulesScreen> {
       _ModuleItem('School contacts', 'Call or email the school',
           Icons.contacts_rounded, '/student/profile'),
     ]),
-    _ModuleGroup('Communication', Icons.forum_rounded, <_ModuleItem>[
+    _ModuleGroup('School Connect', Icons.forum_rounded, <_ModuleItem>[
+      _ModuleItem('Feedback', 'Send feedback to school', Icons.feedback_rounded,
+          '/student/home/feedback'),
+      _ModuleItem('Social Links', 'Website and official social pages',
+          Icons.public_rounded, '/student/home/social-links'),
+      _ModuleItem('Shivling', 'School devotional space',
+          Icons.self_improvement_rounded, '/student/home/shivling'),
+      _ModuleItem('Ask SRBS AI', 'Ask questions and clear your doubts',
+          Icons.auto_awesome_rounded, '/student/home/ai-doubt'),
       _ModuleItem('Notifications', 'Announcements and alerts',
           Icons.notifications_rounded, '/student/alerts'),
       _ModuleItem('Leave application', 'Apply and track leave',
@@ -155,12 +165,20 @@ class _StudentModulesScreenState extends State<StudentModulesScreen> {
                   ),
                   itemBuilder: (BuildContext _, int index) {
                     final _ModuleItem item = group.items[index];
+                    final List<Color> colors = <Color>[
+                      const Color(0xFFE5F7ED),
+                      const Color(0xFFEAF3FF),
+                      const Color(0xFFFFF0DD),
+                      const Color(0xFFF4EAFF),
+                      const Color(0xFFFFE9EC),
+                    ];
+                    final Color tileColor = colors[index % colors.length];
                     return InkWell(
                       onTap: () => context.go(item.path),
                       borderRadius: BorderRadius.circular(16),
                       child: Ink(
                         decoration: BoxDecoration(
-                          color: NmbColors.background,
+                          color: tileColor,
                           borderRadius: BorderRadius.circular(16),
                           border: Border.all(color: NmbColors.divider),
                         ),
@@ -169,7 +187,7 @@ class _StudentModulesScreenState extends State<StudentModulesScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: <Widget>[
                             Icon(item.icon,
-                                color: NmbColors.accentDark, size: 28),
+                                color: NmbColors.primaryDark, size: 28),
                             const Spacer(),
                             Text(item.title, style: NmbTypography.cardTitle),
                             Text(item.subtitle,

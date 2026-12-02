@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/constants/app_language.dart';
-import '../../../core/theme/app_theme_manager.dart';
 import '../../../core/constants/nmb_constants.dart';
 import '../../../core/theme/nmb_colors.dart';
 import '../../../core/theme/nmb_typography.dart';
@@ -142,41 +141,6 @@ class TeacherProfileScreen extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(height: 14),
-                // Theme quick-switch
-                NmbCard(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 14, vertical: 10,),
-                  child: Row(
-                    children: <Widget>[
-                      Icon(Icons.palette_rounded,
-                          color: NmbColors.primary,),
-                      const SizedBox(width: 12),
-                      Expanded(child: Text(tr('Theme', 'थीम'))),
-                      for (final AppThemeOption t
-                          in AppThemeManager.themes)
-                        GestureDetector(
-                          onTap: () => AppThemeManager.set(t.id),
-                          child: Container(
-                            margin: const EdgeInsets.only(left: 6),
-                            width: 28,
-                            height: 28,
-                            decoration: BoxDecoration(
-                              color: t.primary,
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: AppThemeManager.current.value.id ==
-                                        t.id
-                                    ? Colors.black54
-                                    : Colors.transparent,
-                                width: 2,
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 20),
                 OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
                     foregroundColor: NmbColors.danger,
