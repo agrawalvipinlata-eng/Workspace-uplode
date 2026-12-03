@@ -18,7 +18,9 @@ The Flutter app never contains a provider API key. It sends the signed-in studen
     "contentType": "image/jpeg",
     "storagePath": "aiAttachments/uid/thread/file.jpg",
     "downloadUrl": "https://..."
-  }
+  },
+  "storageMode": "managed-backend",
+  "retentionDays": 7
 }
 ```
 
@@ -59,6 +61,7 @@ Quota response uses HTTP `429`:
 - Rate-limit by UID and IP, for example 5 requests per minute and 30 requests per day per student. Use an idempotency key of `uid + messageId`.
 - Use a cheap/fast model for normal doubts, a vision-capable route only when an image is attached, and keep output capped to a short educational explanation.
 - Keep raw uploaded images for 24 hours by default, then delete them with a scheduled job. Keep chat text only for the school's chosen retention period.
+- Treat `expiresAt` as a cleanup signal, not as a security control. Archive older conversations to the school's separate Postgres/R2 layer if long-term history is required, then recursively delete the Firestore thread/messages and Storage object.
 - Never put the provider key, Firebase Admin credential, or quota secret in the APK or Firestore client-readable documents.
 - Record only operational usage metadata for admins: UID, date, request count, token totals, estimated cost, latency, model route, and error code. Do not expose another student's messages.
 

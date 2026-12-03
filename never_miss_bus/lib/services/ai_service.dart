@@ -27,6 +27,7 @@ class AiService {
   );
   static const int maxQuestionCharacters = 4000;
   static const int maxImageBytes = 8 * 1024 * 1024;
+  static const int messageRetentionDays = 7;
 
   String get _uid => _auth.currentUser?.uid ?? '';
 
@@ -69,6 +70,9 @@ class AiService {
       'messageCount': 0,
       'createdAt': FieldValue.serverTimestamp(),
       'updatedAt': FieldValue.serverTimestamp(),
+      'expiresAt': Timestamp.fromDate(
+        DateTime.now().add(const Duration(days: messageRetentionDays)),
+      ),
     });
     return ref.id;
   }
@@ -123,6 +127,9 @@ class AiService {
       'attachment': attachment?.toMap(),
       'language': appLanguage.value,
       'createdAt': FieldValue.serverTimestamp(),
+      'expiresAt': Timestamp.fromDate(
+        DateTime.now().add(const Duration(days: messageRetentionDays)),
+      ),
     });
     await thread.set(<String, dynamic>{
       'ownerUid': _uid,
@@ -130,6 +137,9 @@ class AiService {
       'language': appLanguage.value,
       'updatedAt': FieldValue.serverTimestamp(),
       'messageCount': FieldValue.increment(1),
+      'expiresAt': Timestamp.fromDate(
+        DateTime.now().add(const Duration(days: messageRetentionDays)),
+      ),
     }, SetOptions(merge: true));
 
     try {
@@ -142,6 +152,9 @@ class AiService {
           'text': answer,
           'createdAt': FieldValue.serverTimestamp(),
           'mode': 'local-fallback',
+          'expiresAt': Timestamp.fromDate(
+            DateTime.now().add(const Duration(days: messageRetentionDays)),
+          ),
         });
         return AiReply(
           answer: answer,
@@ -164,6 +177,8 @@ class AiService {
               'language': appLanguage.value,
               'role': 'student',
               'image': attachment?.toMap(),
+              'storageMode': 'managed-backend',
+              'retentionDays': messageRetentionDays,
             }),
           )
           .timeout(const Duration(seconds: 35));
@@ -187,6 +202,9 @@ class AiService {
         'text': answer,
         'createdAt': FieldValue.serverTimestamp(),
         'usage': decoded is Map && decoded['usage'] is Map ? decoded['usage'] : null,
+        'expiresAt': Timestamp.fromDate(
+          DateTime.now().add(const Duration(days: messageRetentionDays)),
+        ),
       });
       return AiReply(answer: answer, remainingToday: remaining, persistedRemotely: true);
     } catch (error) {

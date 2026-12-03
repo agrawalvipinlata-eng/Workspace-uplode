@@ -159,6 +159,12 @@ class _StudentAiDoubtScreenState extends ConsumerState<StudentAiDoubtScreen> {
     }
   }
 
+  void _setPrompt(String prompt) {
+    _question
+      ..text = prompt
+      ..selection = TextSelection.collapsed(offset: prompt.length);
+  }
+
   @override
   Widget build(BuildContext context) {
     final String? conversationId = _conversationId;
@@ -182,6 +188,7 @@ class _StudentAiDoubtScreenState extends ConsumerState<StudentAiDoubtScreen> {
           ? const Center(child: CircularProgressIndicator())
           : Column(
               children: <Widget>[
+                _premiumHeader(),
                 if (_remainingToday != null)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
@@ -282,6 +289,102 @@ class _StudentAiDoubtScreenState extends ConsumerState<StudentAiDoubtScreen> {
             ),
     );
   }
+
+  Widget _premiumHeader() => Container(
+        margin: const EdgeInsets.fromLTRB(16, 14, 16, 2),
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            colors: <Color>[Color(0xFF0B6B47), Color(0xFF18A66D)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          borderRadius: BorderRadius.circular(24),
+          boxShadow: <BoxShadow>[
+            BoxShadow(
+              color: Color(0xFF0B6B47).withOpacity(.22),
+              blurRadius: 18,
+              offset: const Offset(0, 8),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Row(
+              children: <Widget>[
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(.18),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: const Icon(Icons.auto_awesome_rounded,
+                      color: Colors.white, size: 24),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    tr('SRBS Learning Copilot', 'SRBS Learning Copilot'),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(.16),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    tr('ONLINE', 'ONLINE'),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 1,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(
+              tr('Ask clearly. Learn step by step. Never just copy an answer.',
+                  'सवाल साफ पूछें। Step-by-step सीखें, केवल answer copy न करें।'),
+              style: TextStyle(
+                color: Colors.white.withOpacity(.88),
+                height: 1.35,
+              ),
+            ),
+            const SizedBox(height: 14),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: <Widget>[
+                _promptChip(tr('Explain this topic', 'यह topic समझाओ'),
+                    'Explain this topic step by step.'),
+                _promptChip(tr('Solve my homework', 'मेरा homework हल कराओ'),
+                    'Help me solve this homework step by step.'),
+                _promptChip(tr('Give an example', 'एक example दो'),
+                    'Explain this with a simple real-life example.'),
+              ],
+            ),
+          ],
+        ),
+      );
+
+  Widget _promptChip(String label, String prompt) => ActionChip(
+        label: Text(label),
+        onPressed: _loading ? null : () => _setPrompt(prompt),
+        backgroundColor: Colors.white.withOpacity(.14),
+        side: BorderSide(color: Colors.white.withOpacity(.22)),
+        labelStyle: const TextStyle(color: Colors.white, fontSize: 12),
+      );
 
   Widget _emptyState() => ListView(
         padding: const EdgeInsets.all(20),
