@@ -6,5 +6,5 @@ class AdminLibraryScreen extends StatelessWidget {
   const AdminLibraryScreen({super.key});
 
   @override
-  Widget build(BuildContext context) => const LibraryScreen();
+  Widget build(BuildContext context) => const LibraryScreen(showAllBooks: true);
 }

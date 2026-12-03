@@ -6,11 +6,15 @@ import '../../core/widgets/state_views.dart';
 import '../../providers/app_providers.dart';
 
 class LibraryScreen extends ConsumerWidget {
-  const LibraryScreen({super.key});
+  const LibraryScreen({super.key, this.showAllBooks = false});
+
+  final bool showAllBooks;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final stream = ref.watch(libraryServiceProvider).watchBooks();
+    final stream = ref.watch(libraryServiceProvider).watchBooks(
+          publishedOnly: !showAllBooks,
+        );
     return Scaffold(
       appBar: AppBar(title: Text(tr('Library', 'लाइब्रेरी'))),
       body: StreamBuilder(
@@ -24,7 +28,10 @@ class LibraryScreen extends ConsumerWidget {
               message: tr('Library could not load.', 'लाइब्रेरी लोड नहीं हो सकी।'),
             );
           }
-          final docs = snapshot.data?.docs ?? const [];
+          final docs = snapshot.data?.docs.toList() ?? [];
+          docs.sort((a, b) => '${a.data()['title'] ?? ''}'
+              .toLowerCase()
+              .compareTo('${b.data()['title'] ?? ''}'.toLowerCase()));
           if (docs.isEmpty) {
             return EmptyState(
               icon: Icons.local_library_rounded,
