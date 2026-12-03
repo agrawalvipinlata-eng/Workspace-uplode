@@ -83,6 +83,7 @@ class AdminShell extends ConsumerWidget {
       } catch (_) {/* best effort */}
     }
     await authSvc.signOut();
+    if (context.mounted) context.go('/onboarding');
   }
 
   @override

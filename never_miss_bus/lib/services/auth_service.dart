@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/constants/enums.dart';
 import '../core/utils/result.dart';
@@ -121,7 +122,14 @@ class AuthService {
     }
   }
 
-  Future<void> signOut() => _auth.signOut();
+  Future<void> signOut() async {
+    // A deliberate logout starts the complete auth flow again next time.
+    // This is intentionally stored before Firebase sign-out so it survives
+    // slow-network transitions and app restarts.
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('srbs_onboarding_seen_v2', false);
+    await _auth.signOut();
+  }
 
   AppFailure _mapAuthError(FirebaseAuthException e) {
     switch (e.code) {

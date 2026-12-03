@@ -224,9 +224,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     size: 24,
                   ),
                   label: Text(
-                    _index == _slides.length - 1
-                        ? tr('LOGIN  •  लॉगिन', 'लॉगिन  •  LOGIN')
-                        : tr('NEXT  •  आगे', 'आगे  •  NEXT'),
+                    tr('Next', 'Next'),
                     style: const TextStyle(
                       fontSize: 17,
                       fontWeight: FontWeight.w900,

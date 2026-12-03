@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/nmb_colors.dart';
 import '../../../core/theme/nmb_typography.dart';
@@ -57,6 +58,7 @@ class DriverProfileScreen extends ConsumerWidget {
       } catch (_) {/* best effort */}
     }
     await authSvc.signOut();
+    if (context.mounted) context.go('/onboarding');
   }
 
   @override

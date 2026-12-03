@@ -37,7 +37,17 @@ class _StudentAiDoubtScreenState extends State<StudentAiDoubtScreen> {
     });
     try {
       if (_endpoint.isEmpty) {
-        throw const FormatException('AI endpoint is not configured');
+        // Keep the student feature useful in builds where the school has not
+        // configured a remote endpoint yet. The remote endpoint is still used
+        // automatically when SRBS_AI_ENDPOINT is supplied at build time.
+        await Future<void>.delayed(const Duration(milliseconds: 350));
+        if (mounted) {
+          setState(() => _messages.add(_ChatMessage(
+                _localAnswer(question),
+                false,
+              )));
+        }
+        return;
       }
       final http.Response response = await http
           .post(
@@ -74,6 +84,32 @@ class _StudentAiDoubtScreenState extends State<StudentAiDoubtScreen> {
     }
   }
 
+  String _localAnswer(String question) {
+    final String q = question.toLowerCase();
+    if (appLanguage.value == 'hi') {
+      if (q.contains('math') || q.contains('गणित') || q.contains('formula')) {
+        return 'गणित के सवाल को छोटे steps में लिखकर हल करें। अपना पूरा सवाल और दिए गए numbers भेजें, मैं method समझाने में मदद करूंगा।';
+      }
+      if (q.contains('science') || q.contains('विज्ञान')) {
+        return 'विज्ञान के concept को definition, कारण और एक real-life example से समझें। अपना chapter या exact doubt भेजें।';
+      }
+      if (q.contains('homework') || q.contains('होमवर्क')) {
+        return 'Homework का subject, class और पूरा question भेजें। मैं answer copy करने के बजाय उसे step-by-step समझाऊंगा।';
+      }
+      return 'मैं आपके doubt को समझने की कोशिश कर रहा हूं। कृपया subject, class और पूरा सवाल लिखें ताकि मैं step-by-step मदद कर सकूं।';
+    }
+    if (q.contains('math') || q.contains('formula')) {
+      return 'Break the maths problem into small steps. Send the complete question and numbers, and I will explain the method.';
+    }
+    if (q.contains('science')) {
+      return 'Understand a science concept through its definition, reason and a real-life example. Send the chapter or exact doubt.';
+    }
+    if (q.contains('homework')) {
+      return 'Send the subject, class and complete homework question. I will explain it step by step instead of encouraging copy-paste.';
+    }
+    return 'I am ready to help. Please include your class, subject and complete question so I can explain it step by step.';
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
@@ -94,10 +130,13 @@ class _StudentAiDoubtScreenState extends State<StudentAiDoubtScreen> {
                               Icon(Icons.auto_awesome_rounded,
                                   color: NmbColors.primary, size: 36),
                               const SizedBox(height: 12),
-                              Text('Your learning companion',
+                              Text(tr('Your learning companion', 'आपका learning companion'),
                                   style: NmbTypography.screenTitle),
                               const SizedBox(height: 6),
-                              Text('Ask questions about lessons, homework, concepts or general knowledge. The school controls the secure AI connection.',
+                              Text(tr(
+                                  'Ask questions about lessons, homework, concepts or general knowledge.',
+                                  'Lessons, homework, concepts या general knowledge के बारे में सवाल पूछें।',
+                                ),
                                   style: NmbTypography.bodySecondary),
                             ],
                           ),
@@ -144,9 +183,9 @@ class _StudentAiDoubtScreenState extends State<StudentAiDoubtScreen> {
                         minLines: 1,
                         maxLines: 4,
                         textInputAction: TextInputAction.newline,
-                        decoration: const InputDecoration(
-                          hintText: 'Ask your doubt…',
-                          prefixIcon: Icon(Icons.help_outline_rounded),
+                        decoration: InputDecoration(
+                          hintText: tr('Ask your doubt…', 'अपना doubt पूछें…'),
+                          prefixIcon: const Icon(Icons.help_outline_rounded),
                         ),
                       ),
                     ),
