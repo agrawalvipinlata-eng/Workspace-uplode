@@ -7,6 +7,7 @@ import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../services/admin_service.dart';
+import '../services/ai_service.dart';
 import '../services/attendance_service.dart';
 import '../services/leave_service.dart';
 import '../services/auth_service.dart';
@@ -46,6 +47,14 @@ final Provider<AdminService> adminServiceProvider = Provider<AdminService>(
   (Ref ref) => AdminService(
     FirebaseFirestore.instance,
     FirebaseDatabase.instance,
+  ),
+);
+
+final Provider<AiService> aiServiceProvider = Provider<AiService>(
+  (Ref ref) => AiService(
+    FirebaseFirestore.instance,
+    FirebaseAuth.instance,
+    FirebaseStorage.instance,
   ),
 );
 

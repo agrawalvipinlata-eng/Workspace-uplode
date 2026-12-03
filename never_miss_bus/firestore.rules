@@ -248,6 +248,30 @@ service cloud.firestore {
       allow read, update, delete: if isAdmin();
     }
 
+    // ── SRBS AI — private student conversations ─────────────────────
+    // The trusted AI backend may write assistant messages with Admin SDK.
+    // Students can only access their own thread and create their own message.
+    match /aiConversations/{uid}/threads/{threadId} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.ownerUid == uid;
+      allow update: if signedIn()
+        && request.auth.uid == uid
+        && resource.data.ownerUid == uid
+        && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['title', 'language', 'updatedAt', 'messageCount']);
+      allow delete: if signedIn() && request.auth.uid == uid;
+
+      match /messages/{messageId} {
+        allow read: if signedIn() && request.auth.uid == uid;
+        allow create: if signedIn()
+          && request.auth.uid == uid
+          && request.resource.data.sender == 'student';
+        allow update, delete: if false;
+      }
+    }
+
     // ── Student documents metadata ───────────────────────────────────
     match /studentDocuments/{documentId} {
       allow read: if isAdmin()
