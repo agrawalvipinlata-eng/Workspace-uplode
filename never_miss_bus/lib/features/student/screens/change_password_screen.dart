@@ -2,9 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../../core/constants/app_language.dart';
 import '../../../core/theme/nmb_colors.dart';
 import '../../../core/theme/nmb_typography.dart';
 import '../../../core/utils/validators.dart';
@@ -14,8 +12,8 @@ import '../../../providers/app_providers.dart';
 import '../../../services/auth_service.dart';
 
 /// FIRST LOGIN FLOW (OTP-alternate security):
-/// STEP 1 → language chooser (English / हिंदी) — pehla sawal yahi.
-/// STEP 2 → set your own password (chosen language me hi sab text).
+/// The language is chosen once before login. First login only asks the user
+/// to set a new password; it must not show the language screen again.
 class ChangePasswordScreen extends ConsumerStatefulWidget {
   const ChangePasswordScreen({super.key, this.forced = false});
 
@@ -35,30 +33,11 @@ class _ChangePasswordScreenState
   bool _ob2 = true;
   bool _saving = false;
 
-  /// Forced (first-login) mode me language pehle choose hoti hai.
-  bool _langChosen = false;
-
-  @override
-  void initState() {
-    super.initState();
-    // Normal (settings se aaya) mode me language step skip.
-    if (!widget.forced) _langChosen = true;
-  }
-
   @override
   void dispose() {
     _pw1.dispose();
     _pw2.dispose();
     super.dispose();
-  }
-
-  Future<void> _chooseLang(String code) async {
-    appLanguage.value = code;
-    try {
-      final SharedPreferences p = await SharedPreferences.getInstance();
-      await p.setString('nmb_lang', code);
-    } catch (_) {}
-    if (mounted) setState(() => _langChosen = true);
   }
 
   Future<void> _save() async {
@@ -127,72 +106,7 @@ class _ChangePasswordScreenState
 
   @override
   Widget build(BuildContext context) {
-    // ── STEP 1: LANGUAGE CHOOSER (sirf first login me) ──
-    if (!_langChosen) {
-      return Scaffold(
-        body: SafeArea(
-          child: Center(
-            child: Padding(
-              padding: const EdgeInsets.all(28),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  Container(
-                    width: 96,
-                    height: 96,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: NmbColors.primarySoft,
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Text('🌐', style: TextStyle(fontSize: 44)),
-                  ),
-                  const SizedBox(height: 22),
-                  const Text(
-                    'Choose your language',
-                    textAlign: TextAlign.center,
-                    style: NmbTypography.screenTitle,
-                  ),
-                  const Text(
-                    'अपनी भाषा चुनें',
-                    textAlign: TextAlign.center,
-                    style: NmbTypography.screenTitle,
-                  ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'You can change this anytime in Settings.\n'
-                    'आप इसे कभी भी सेटिंग्स में बदल सकते हैं।',
-                    textAlign: TextAlign.center,
-                    style: NmbTypography.caption,
-                  ),
-                  const SizedBox(height: 28),
-                  FilledButton(
-                    onPressed: () => _chooseLang('en'),
-                    child: const Text('English 🇬🇧'),
-                  ),
-                  const SizedBox(height: 12),
-                  OutlinedButton(
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size.fromHeight(54),
-                      side: BorderSide(color: NmbColors.primary, width: 1.4),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                    ),
-                    onPressed: () => _chooseLang('hi'),
-                    child: const Text('हिंदी 🇮🇳',
-                        style: TextStyle(fontSize: 16),),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-
-    // ── STEP 2: SET PASSWORD (chosen language me) ──
+    // Language was selected before login; this screen is password-only.
     return Scaffold(
       appBar: AppBar(
         title: Text(

@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -46,6 +48,7 @@ class _UserEditorSheetState extends ConsumerState<UserEditorSheet> {
   @override
   void initState() {
     super.initState();
+    _password.text = _generateTemporaryPassword();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final me = ref.read(myProfileProvider).valueOrNull;
       if (me != null &&
@@ -61,6 +64,23 @@ class _UserEditorSheetState extends ConsumerState<UserEditorSheet> {
       }
     });
   }
+
+  String _generateTemporaryPassword() {
+    const String alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+    const String digits = '23456789';
+    final Random random = Random.secure();
+    final List<String> chars = <String>[
+      alphabet[random.nextInt(alphabet.length)],
+      alphabet[random.nextInt(alphabet.length)].toUpperCase(),
+      digits[random.nextInt(digits.length)],
+    ];
+    while (chars.length < 12) {
+      chars.add(alphabet[random.nextInt(alphabet.length)]);
+    }
+    chars.shuffle(random);
+    return chars.join();
+  }
+
   final TextEditingController _name = TextEditingController();
   final TextEditingController _email = TextEditingController();
   final TextEditingController _password = TextEditingController();
