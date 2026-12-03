@@ -12,6 +12,12 @@ For 500 students at 30 requests/day, the worst-case input is about 15,000 reques
 
 ## Recommended production split
 
+### Selected closest-to-free stack
+
+For the first school pilot, use **Gemini 2.5 Flash-Lite** for normal text questions and Cloudflare R2 Standard for private image objects. Gemini's free tier is rate-limited rather than unlimited, and Cloudflare R2's free tier is 10 GB-month plus operation quotas, so this is the closest practical low-cost option—not an unlimited promise. The backend should use the text model only for text requests and add a separate vision/image route only when a student attaches an image.
+
+Because the free AI tier may have different data-use terms from a paid tier, the school administrator must review the provider's current terms before sending identifiable student information. The app should instruct students not to upload Aadhaar, medical records, phone numbers or other sensitive documents to the AI.
+
 - **Firebase Auth:** identity, role and account status only.
 - **Firestore:** the active conversation index, the last 7 days of message metadata, quota counters and operational usage summaries.
 - **Cloudflare R2 or S3-compatible object storage:** uploaded images and archived transcripts. Keep images private and serve them through short-lived signed URLs.
