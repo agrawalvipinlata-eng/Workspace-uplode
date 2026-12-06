@@ -9,6 +9,7 @@ import '../../../core/theme/nmb_colors.dart';
 import '../../../core/theme/nmb_typography.dart';
 import '../../../core/widgets/nmb_card.dart';
 import '../../../providers/app_providers.dart';
+import '../../../providers/data_providers.dart';
 import '../../../services/ai_service.dart';
 
 class StudentAiDoubtScreen extends ConsumerStatefulWidget {
@@ -147,6 +148,8 @@ class _StudentAiDoubtScreenState extends ConsumerState<StudentAiDoubtScreen> {
       final AiReply reply = await _ai.sendMessage(
         conversationId: _conversationId!,
         text: question,
+        studentName: ref.read(myProfileProvider).valueOrNull?.fullName,
+        classSection: ref.read(myProfileProvider).valueOrNull?.classSection,
         attachment: attachment,
       );
       if (mounted) setState(() => _remainingToday = reply.remainingToday);
@@ -185,7 +188,28 @@ class _StudentAiDoubtScreenState extends ConsumerState<StudentAiDoubtScreen> {
         ],
       ),
       body: conversationId == null
-          ? const Center(child: CircularProgressIndicator())
+          ? Center(
+              child: _error == null
+                  ? const CircularProgressIndicator()
+                  : Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          const Icon(Icons.cloud_off_rounded,
+                              size: 48, color: NmbColors.warning),
+                          const SizedBox(height: 12),
+                          Text(_error!, textAlign: TextAlign.center),
+                          const SizedBox(height: 14),
+                          FilledButton.icon(
+                            onPressed: _startConversation,
+                            icon: const Icon(Icons.refresh_rounded),
+                            label: Text(tr('Try again', 'फिर कोशिश करें')),
+                          ),
+                        ],
+                      ),
+                    ),
+            )
           : Column(
               children: <Widget>[
                 _premiumHeader(),

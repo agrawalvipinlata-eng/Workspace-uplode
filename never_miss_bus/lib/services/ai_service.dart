@@ -105,6 +105,8 @@ class AiService {
   Future<AiReply> sendMessage({
     required String conversationId,
     required String text,
+    String? studentName,
+    String? classSection,
     AiAttachment? attachment,
   }) async {
     _requireUser();
@@ -176,6 +178,13 @@ class AiService {
               'question': question,
               'language': appLanguage.value,
               'role': 'student',
+              'studentContext': <String, dynamic>{
+                if (studentName != null && studentName.trim().isNotEmpty)
+                  'firstName': studentName.trim().split(' ').first,
+                if (classSection != null && classSection.trim().isNotEmpty)
+                  'classSection': classSection.trim(),
+                'language': appLanguage.value,
+              },
               'image': attachment?.toMap(),
               'storageMode': 'managed-backend',
               'retentionDays': messageRetentionDays,

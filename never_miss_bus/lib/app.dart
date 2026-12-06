@@ -174,7 +174,6 @@ class _NeverMissBusAppState extends ConsumerState<NeverMissBusApp>
               valueListenable: AppThemeManager.darkMode,
               builder: (BuildContext context, bool dark, Widget? ___) {
                 return MaterialApp.router(
-                  key: ValueKey<String>('app_${lang}_${t.id}_$dark'),
                   title: NmbConstants.appName,
                   debugShowCheckedModeBanner: false,
                   locale: localeForLanguage(lang),
