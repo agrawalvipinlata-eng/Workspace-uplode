@@ -129,7 +129,7 @@ class TeacherProfileScreen extends ConsumerWidget {
                           final String next =
                               appLanguage.value == 'en' ? 'hi' : 'en';
                           await prefs.setString('nmb_lang', next);
-                          appLanguage.value = next;
+                          setAppLanguage(next);
                         },
                         child: Text(
                           appLanguage.value == 'hi'

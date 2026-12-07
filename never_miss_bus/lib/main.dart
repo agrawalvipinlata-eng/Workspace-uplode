@@ -3,8 +3,10 @@ import 'dart:async';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
+import 'core/constants/app_language.dart';
 import 'firebase_options.dart';
 import 'services/error_report_service.dart';
 
@@ -50,6 +52,18 @@ Future<void> main() async {
       return;
     }
 
+    // Resolve the language before constructing MaterialApp.router. This
+    // prevents the first-frame default (English) from racing with the saved
+    // preference and recreating the authenticated navigation tree.
+    try {
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      final String? savedLanguage = prefs.getString('nmb_lang');
+      if (savedLanguage != null) {
+        setAppLanguage(savedLanguage, userSelected: false);
+      }
+    } catch (_) {
+      // English is the safe fallback when preferences are unavailable.
+    }
     runApp(const ProviderScope(child: NeverMissBusApp()));
     _appStarted = true;
   }, (Object error, StackTrace stack) {

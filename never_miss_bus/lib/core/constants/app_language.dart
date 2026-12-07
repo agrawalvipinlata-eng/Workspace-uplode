@@ -34,6 +34,16 @@ const List<SupportedLanguage> supportedLanguages = <SupportedLanguage>[
 
 final ValueNotifier<String> appLanguage = ValueNotifier<String>('en');
 
+/// Prevents the asynchronous app bootstrap read from overwriting a language
+/// that the user has just selected on the current run.
+bool languageChosenThisRun = false;
+
+void setAppLanguage(String code, {bool userSelected = true}) {
+  final String normalized = code == 'hi' ? 'hi' : 'en';
+  if (userSelected) languageChosenThisRun = true;
+  if (appLanguage.value != normalized) appLanguage.value = normalized;
+}
+
 SupportedLanguage languageFor(String code) => supportedLanguages.firstWhere(
       (SupportedLanguage language) => language.code == code,
       orElse: () => supportedLanguages.first,

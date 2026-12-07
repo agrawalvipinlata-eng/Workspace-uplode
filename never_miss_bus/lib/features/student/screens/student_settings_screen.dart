@@ -221,7 +221,7 @@ class _StudentSettingsScreenState extends ConsumerState<StudentSettingsScreen> {
                       await prefs.setString('nmb_lang', next);
                       // INSTANT: global notifier update — poori app me
                       // language turant badal jaati hai (restart nahi).
-                      appLanguage.value = next;
+                      setAppLanguage(next);
                       if (context.mounted) {
                         setState(() {});
                         showNmbSnack(

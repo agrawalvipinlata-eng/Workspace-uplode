@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -28,6 +29,7 @@ class _StudentAiDoubtScreenState extends ConsumerState<StudentAiDoubtScreen> {
   bool _loading = false;
   String? _error;
   int? _remainingToday;
+  final List<AiMessage> _localMessages = <AiMessage>[];
 
   AiService get _ai => ref.read(aiServiceProvider);
 
@@ -47,8 +49,24 @@ class _StudentAiDoubtScreenState extends ConsumerState<StudentAiDoubtScreen> {
     try {
       final String id = await _ai.createConversation();
       if (mounted) setState(() => _conversationId = id);
-    } on AiException catch (e) {
-      if (mounted) setState(() => _error = e.message);
+    } on AiException {
+      // Firestore rules/indexes may be deployed after the APK. Keep the AI
+      // screen usable while the secure backend is repaired.
+      if (mounted) {
+        setState(() {
+          _conversationId = 'local-${DateTime.now().microsecondsSinceEpoch}';
+          _error = null;
+        });
+      }
+    } catch (_) {
+      // A Firebase permission/network exception must never leave the AI route
+      // stuck on an indefinite spinner.
+      if (mounted) {
+        setState(() {
+          _conversationId = 'local-${DateTime.now().microsecondsSinceEpoch}';
+          _error = null;
+        });
+      }
     }
   }
 
@@ -57,6 +75,7 @@ class _StudentAiDoubtScreenState extends ConsumerState<StudentAiDoubtScreen> {
       _conversationId = null;
       _attachment = null;
       _error = null;
+      _localMessages.clear();
     });
     await _startConversation();
   }
@@ -145,6 +164,14 @@ class _StudentAiDoubtScreenState extends ConsumerState<StudentAiDoubtScreen> {
     _question.clear();
     setState(() => _attachment = null);
     try {
+      if (_conversationId!.startsWith('local-')) {
+        _localMessages.add(AiMessage(
+          id: 'local-q-${DateTime.now().microsecondsSinceEpoch}',
+          text: question,
+          fromStudent: true,
+          attachment: attachment,
+        ));
+      }
       final AiReply reply = await _ai.sendMessage(
         conversationId: _conversationId!,
         text: question,
@@ -152,7 +179,18 @@ class _StudentAiDoubtScreenState extends ConsumerState<StudentAiDoubtScreen> {
         classSection: ref.read(myProfileProvider).valueOrNull?.classSection,
         attachment: attachment,
       );
-      if (mounted) setState(() => _remainingToday = reply.remainingToday);
+      if (mounted) {
+        setState(() {
+          _remainingToday = reply.remainingToday;
+          if (_conversationId!.startsWith('local-')) {
+            _localMessages.add(AiMessage(
+              id: 'local-a-${DateTime.now().microsecondsSinceEpoch}',
+              text: reply.answer,
+              fromStudent: false,
+            ));
+          }
+        });
+      }
     } on AiException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } catch (_) {
@@ -246,7 +284,9 @@ class _StudentAiDoubtScreenState extends ConsumerState<StudentAiDoubtScreen> {
                   ),
                 Expanded(
                   child: StreamBuilder<List<AiMessage>>(
-                    stream: _ai.watchMessages(conversationId),
+                    stream: conversationId.startsWith('local-')
+                        ? Stream<List<AiMessage>>.value(_localMessages)
+                        : _ai.watchMessages(conversationId),
                     builder: (BuildContext context,
                         AsyncSnapshot<List<AiMessage>> snapshot) {
                       final List<AiMessage> messages = snapshot.data ??

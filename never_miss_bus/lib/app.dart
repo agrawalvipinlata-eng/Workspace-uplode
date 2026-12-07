@@ -44,7 +44,9 @@ class _NeverMissBusAppState extends ConsumerState<NeverMissBusApp>
       try {
         final prefs = await SharedPreferences.getInstance();
         final String? saved = prefs.getString('nmb_lang');
-        if (saved != null) appLanguage.value = saved;
+        if (saved != null && !languageChosenThisRun) {
+          setAppLanguage(saved, userSelected: false);
+        }
       } catch (_) {}
       await HomeWidgetsConfig.load();
       await AppThemeManager.load();

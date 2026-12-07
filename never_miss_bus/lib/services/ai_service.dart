@@ -123,33 +123,36 @@ class AiService {
     final CollectionReference<Map<String, dynamic>> messages =
         thread.collection('messages');
     final DocumentReference<Map<String, dynamic>> userMessage = messages.doc();
-    await userMessage.set(<String, dynamic>{
-      'sender': 'student',
-      'text': question,
-      'attachment': attachment?.toMap(),
-      'language': appLanguage.value,
-      'createdAt': FieldValue.serverTimestamp(),
-      'expiresAt': Timestamp.fromDate(
-        DateTime.now().add(const Duration(days: messageRetentionDays)),
-      ),
-    });
-    await thread.set(<String, dynamic>{
-      'ownerUid': _uid,
-      'title': question.isEmpty ? 'Image doubt' : question.substring(0, question.length > 42 ? 42 : question.length),
-      'language': appLanguage.value,
-      'updatedAt': FieldValue.serverTimestamp(),
-      'messageCount': FieldValue.increment(1),
-      'expiresAt': Timestamp.fromDate(
-        DateTime.now().add(const Duration(days: messageRetentionDays)),
-      ),
-    }, SetOptions(merge: true));
+    final bool localConversation = conversationId.startsWith('local-');
+    if (!localConversation) {
+      await userMessage.set(<String, dynamic>{
+        'sender': 'student',
+        'text': question,
+        'attachment': attachment?.toMap(),
+        'language': appLanguage.value,
+        'createdAt': FieldValue.serverTimestamp(),
+        'expiresAt': Timestamp.fromDate(
+          DateTime.now().add(const Duration(days: messageRetentionDays)),
+        ),
+      });
+      await thread.set(<String, dynamic>{
+        'ownerUid': _uid,
+        'title': question.isEmpty ? 'Image doubt' : question.substring(0, question.length > 42 ? 42 : question.length),
+        'language': appLanguage.value,
+        'updatedAt': FieldValue.serverTimestamp(),
+        'messageCount': FieldValue.increment(1),
+        'expiresAt': Timestamp.fromDate(
+          DateTime.now().add(const Duration(days: messageRetentionDays)),
+        ),
+      }, SetOptions(merge: true));
+    }
 
     try {
       final User? user = _auth.currentUser;
       final String? token = await user?.getIdToken();
       if (endpoint.isEmpty) {
         final String answer = _localAnswer(question);
-        await messages.add(<String, dynamic>{
+        if (!localConversation) await messages.add(<String, dynamic>{
           'sender': 'assistant',
           'text': answer,
           'createdAt': FieldValue.serverTimestamp(),
@@ -206,7 +209,7 @@ class AiService {
       final int? remaining = decoded is Map && decoded['remainingToday'] is num
           ? (decoded['remainingToday'] as num).toInt()
           : null;
-      await messages.add(<String, dynamic>{
+      if (!localConversation) await messages.add(<String, dynamic>{
         'sender': 'assistant',
         'text': answer,
         'createdAt': FieldValue.serverTimestamp(),

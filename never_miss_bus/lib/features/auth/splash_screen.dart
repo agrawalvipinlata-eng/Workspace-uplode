@@ -74,7 +74,9 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   Future<void> _navigateAfterIntro(AuthSession? session) async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     final String? savedLanguage = prefs.getString('nmb_lang');
-    if (savedLanguage != null) appLanguage.value = savedLanguage;
+    if (savedLanguage != null && !languageChosenThisRun) {
+      setAppLanguage(savedLanguage, userSelected: false);
+    }
     final bool onboardingSeen =
         prefs.getBool('srbs_onboarding_seen_v2') ?? false;
     if (session == null && !onboardingSeen) {

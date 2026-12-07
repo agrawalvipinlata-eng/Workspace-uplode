@@ -9,8 +9,19 @@ import 'package:never_miss_bus/models/app_user.dart';
 import 'package:never_miss_bus/services/eta_service.dart';
 import 'package:never_miss_bus/services/attendance_service.dart';
 import 'package:never_miss_bus/services/schoolwork_service.dart';
+import 'package:never_miss_bus/core/constants/app_language.dart';
 
 void main() {
+  group('Language switching', () {
+    test('normalizes supported languages and preserves user selection', () {
+      setAppLanguage('hi');
+      expect(appLanguage.value, 'hi');
+      expect(languageChosenThisRun, isTrue);
+      setAppLanguage('en');
+      expect(appLanguage.value, 'en');
+    });
+  });
+
   group('Validators', () {
     test('accepts valid email', () {
       expect(Validators.email('student@srbs.edu.in'), isNull);
