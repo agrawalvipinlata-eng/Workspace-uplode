@@ -349,6 +349,15 @@ service cloud.firestore {
       allow create, update, delete: if isAdmin();
     }
 
+    // ── Legacy library metadata ─────────────────────────────────────
+    // Keep old catalogs readable after the collection was renamed.
+    match /library_books/{bookId} {
+      allow read: if isAdmin()
+        || ((isStudent() || isTeacher())
+            && resource.data.isPublished == true);
+      allow write: if isAdmin();
+    }
+
     // ── Library metadata ─────────────────────────────────────────────
     // PDF/audio files must stay on a licensed R2/CDN host.
     match /libraryBooks/{bookId} {

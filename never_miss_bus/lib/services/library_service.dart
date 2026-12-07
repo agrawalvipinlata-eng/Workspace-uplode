@@ -7,7 +7,14 @@ class LibraryService {
 
   final FirebaseFirestore _db;
 
+  // The first released catalog used `library_books`. Keep reading it so a
+  // collection rename cannot make the school's existing books disappear.
   CollectionReference<Map<String, dynamic>> get books =>
+      _db.collection('library_books');
+
+  // New records can be migrated to this canonical name later; the reader
+  // remains compatible with both generations of the catalog.
+  CollectionReference<Map<String, dynamic>> get canonicalBooks =>
       _db.collection('libraryBooks');
 
   Stream<QuerySnapshot<Map<String, dynamic>>> watchBooks({
