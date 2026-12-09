@@ -49,6 +49,7 @@ class DocumentVaultService {
       final String url = await uploaded.ref.getDownloadURL();
       await _db.collection('studentDocuments').add(<String, dynamic>{
         'studentUid': studentUid,
+        'storageProvider': 'firebase',
         'label': label.trim(),
         'fileName': file.uri.pathSegments.last,
         'contentType': contentType,

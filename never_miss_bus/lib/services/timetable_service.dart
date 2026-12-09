@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 import '../core/utils/result.dart';
 
@@ -43,11 +44,13 @@ class TimetableService {
   }) async {
     try {
       await _db.collection('timetable').add(<String, dynamic>{
+        'entryType': 'class',
         'classSection': classSection,
         'day': day,
         'period': period,
         'subject': subject.trim(),
         'teacher': teacher.trim(),
+        'teacherUid': FirebaseAuth.instance.currentUser?.uid ?? '',
         'room': room.trim(),
         'updatedAt': FieldValue.serverTimestamp(),
       });

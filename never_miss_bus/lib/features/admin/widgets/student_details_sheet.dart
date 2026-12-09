@@ -66,6 +66,8 @@ class _StudentDetailsSheetState extends ConsumerState<StudentDetailsSheet> {
   String? _newMotherPhotoB64;
   String? _bloodGroup;
   late Map<String, bool> _docs;
+  late List<String> _siblingUids;
+  String? _siblingToAdd;
 
   late final TextEditingController _feeTotal = TextEditingController(
     text: widget.student.feeTotal > 0
@@ -100,6 +102,7 @@ class _StudentDetailsSheetState extends ConsumerState<StudentDetailsSheet> {
     _bloodGroup = widget.student.bloodGroup;
     _fatherPhotoB64 = widget.student.fatherPhotoB64;
     _motherPhotoB64 = widget.student.motherPhotoB64;
+    _siblingUids = List<String>.from(widget.student.siblingUids);
     _docs = <String, bool>{
       for (final String d in SchoolDocuments.all)
         d: widget.student.documents[d] ?? false,
@@ -327,6 +330,7 @@ class _StudentDetailsSheetState extends ConsumerState<StudentDetailsSheet> {
         'admissionNumber':
             _admission.text.trim().isEmpty ? null : _admission.text.trim(),
         'documents': _docs,
+        'siblingUids': _siblingUids,
         if (_newPhotoB64 != null) 'photoB64': _newPhotoB64,
         'fees': <String, dynamic>{
           'total': total,
@@ -465,6 +469,12 @@ class _StudentDetailsSheetState extends ConsumerState<StudentDetailsSheet> {
     final bool teacherReadOnly =
         ref.watch(myProfileProvider).valueOrNull?.role.name == 'teacher';
     final int pending = _docs.values.where((bool v) => !v).length;
+    final List<AppUser> students =
+        ref.watch(allStudentsProvider).valueOrNull ?? const <AppUser>[];
+    final List<AppUser> siblingOptions = students
+        .where((AppUser s) => s.uid != widget.student.uid)
+        .where((AppUser s) => !_siblingUids.contains(s.uid))
+        .toList();
 
     return Padding(
       padding:
@@ -628,6 +638,70 @@ class _StudentDetailsSheetState extends ConsumerState<StudentDetailsSheet> {
                 maxLines: 2,
                 decoration: _dec('Home address'),
               ),
+              const SizedBox(height: 18),
+
+              // ── Siblings ──
+              const Text('Siblings', style: NmbTypography.sectionTitle),
+              const SizedBox(height: 6),
+              if (_siblingUids.isEmpty)
+                const Text('No siblings linked yet.',
+                    style: NmbTypography.bodySecondary)
+              else
+                for (final String uid in _siblingUids)
+                  Builder(builder: (BuildContext context) {
+                    AppUser? sibling;
+                    for (final AppUser candidate in students) {
+                      if (candidate.uid == uid) sibling = candidate;
+                    }
+                    return ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      dense: true,
+                      leading: const Icon(Icons.family_restroom_rounded),
+                      title: Text(sibling?.fullName ?? 'Linked student'),
+                      subtitle: Text(sibling?.classSection ?? uid),
+                      trailing: teacherReadOnly
+                          ? null
+                          : IconButton(
+                              tooltip: 'Remove sibling',
+                              icon: const Icon(Icons.remove_circle_outline),
+                              onPressed: () => setState(
+                                  () => _siblingUids.remove(uid)),
+                            ),
+                    );
+                  }),
+              if (!teacherReadOnly && siblingOptions.isNotEmpty)
+                Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: DropdownButtonFormField<String>(
+                        value: _siblingToAdd,
+                        decoration: _dec('Select sibling student'),
+                        items: <DropdownMenuItem<String>>[
+                          for (final AppUser sibling in siblingOptions)
+                            DropdownMenuItem<String>(
+                              value: sibling.uid,
+                              child: Text(
+                                '${sibling.fullName} • ${sibling.classSection ?? '-'}',
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                        ],
+                        onChanged: (String? value) =>
+                            setState(() => _siblingToAdd = value),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Add sibling',
+                      icon: const Icon(Icons.add_circle_rounded),
+                      onPressed: _siblingToAdd == null
+                          ? null
+                          : () => setState(() {
+                                _siblingUids.add(_siblingToAdd!);
+                                _siblingToAdd = null;
+                              }),
+                    ),
+                  ],
+                ),
               const SizedBox(height: 18),
 
               // ── Documents checklist ──

@@ -29,6 +29,7 @@ class AppUser {
     this.admissionNumber,
     this.contactEmail,
     this.documents = const <String, bool>{},
+    this.siblingUids = const <String>[],
     this.fees,
     this.photoB64,
     Map<String, dynamic>? settings,
@@ -67,6 +68,9 @@ class AppUser {
 
   /// Document checklist: name → submitted?
   final Map<String, bool> documents;
+
+  /// Other student profile UIDs linked as siblings by an administrator.
+  final List<String> siblingUids;
 
   /// Fees: {total: num, paid: num, dueDate: 'yyyy-mm-dd'}
   final Map<String, dynamic>? fees;
@@ -150,6 +154,9 @@ class AppUser {
               ) ??
               <String, bool>{},
         ),
+        siblingUids: ((map['siblingUids'] as List?) ?? const <dynamic>[])
+            .whereType<String>()
+            .toList(),
         fees: (map['fees'] as Map?)?.cast<String, dynamic>(),
         photoB64: map['photoB64'] as String?,
         settings: (map['settings'] as Map?)?.cast<String, dynamic>(),
