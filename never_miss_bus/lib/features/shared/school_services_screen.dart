@@ -94,7 +94,11 @@ class _SchoolServicesScreenState extends ConsumerState<SchoolServicesScreen> {
     };
     return Scaffold(
       appBar: AppBar(title: Text(title)),
+      // Each section already owns a ListView. The default ResponsiveBody
+      // scroll wrapper would nest it inside a SingleChildScrollView and leave
+      // it with unbounded height on Android.
       body: ResponsiveBody(
+        scrollable: false,
         child: switch (widget.section) {
           SchoolServiceSection.feedback => _feedbackBody(),
           SchoolServiceSection.social => _linksBody(isShiva: false),

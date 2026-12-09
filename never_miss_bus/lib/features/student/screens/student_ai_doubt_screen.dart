@@ -26,6 +26,8 @@ class _StudentAiDoubtScreenState extends ConsumerState<StudentAiDoubtScreen> {
   final ImagePicker _picker = ImagePicker();
   String? _conversationId;
   AiAttachment? _attachment;
+  XFile? _pendingImage;
+  Uint8List? _pendingImageBytes;
   bool _loading = false;
   String? _error;
   int? _remainingToday;
@@ -138,13 +140,19 @@ class _StudentAiDoubtScreenState extends ConsumerState<StudentAiDoubtScreen> {
     if (file == null || _conversationId == null) return;
     try {
       final Uint8List bytes = await file.readAsBytes();
-      final AiAttachment attachment = await _ai.uploadImage(
-        conversationId: _conversationId!,
-        bytes: bytes,
-        fileName: file.name,
-        contentType: 'image/${file.name.toLowerCase().endsWith('.png') ? 'png' : 'jpeg'}',
-      );
-      if (mounted) setState(() => _attachment = attachment);
+      if (bytes.length > AiService.maxImageBytes) {
+        throw AiException(tr('Image is larger than 8 MB.', 'इमेज 8 MB से बड़ी है।'));
+      }
+      // Do not upload while the picker is open. This keeps image selection
+      // visible even when Firebase Storage rules/network are temporarily down.
+      if (mounted) {
+        setState(() {
+          _pendingImage = file;
+          _pendingImageBytes = bytes;
+          _attachment = null;
+          _error = null;
+        });
+      }
     } on AiException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } catch (_) {
@@ -161,15 +169,39 @@ class _StudentAiDoubtScreenState extends ConsumerState<StudentAiDoubtScreen> {
       _error = null;
     });
     final AiAttachment? attachment = _attachment;
+    final XFile? pendingImage = _pendingImage;
+    final Uint8List? pendingBytes = _pendingImageBytes;
     _question.clear();
-    setState(() => _attachment = null);
+    setState(() {
+      _attachment = null;
+      _pendingImage = null;
+      _pendingImageBytes = null;
+    });
     try {
+      AiAttachment? messageAttachment = attachment;
+      if (pendingImage != null && pendingBytes != null) {
+        if (_conversationId!.startsWith('local-')) {
+          messageAttachment = AiAttachment(
+            name: pendingImage.name,
+            contentType: 'image/${pendingImage.name.toLowerCase().endsWith('.png') ? 'png' : 'jpeg'}',
+            storagePath: 'local',
+            downloadUrl: '',
+          );
+        } else {
+          messageAttachment = await _ai.uploadImage(
+            conversationId: _conversationId!,
+            bytes: pendingBytes,
+            fileName: pendingImage.name,
+            contentType: 'image/${pendingImage.name.toLowerCase().endsWith('.png') ? 'png' : 'jpeg'}',
+          );
+        }
+      }
       if (_conversationId!.startsWith('local-')) {
         _localMessages.add(AiMessage(
           id: 'local-q-${DateTime.now().microsecondsSinceEpoch}',
           text: question,
           fromStudent: true,
-          attachment: attachment,
+          attachment: messageAttachment,
         ));
       }
       final AiReply reply = await _ai.sendMessage(
@@ -177,7 +209,7 @@ class _StudentAiDoubtScreenState extends ConsumerState<StudentAiDoubtScreen> {
         text: question,
         studentName: ref.read(myProfileProvider).valueOrNull?.fullName,
         classSection: ref.read(myProfileProvider).valueOrNull?.classSection,
-        attachment: attachment,
+        attachment: messageAttachment,
       );
       if (mounted) {
         setState(() {
@@ -192,7 +224,13 @@ class _StudentAiDoubtScreenState extends ConsumerState<StudentAiDoubtScreen> {
         });
       }
     } on AiException catch (e) {
-      if (mounted) setState(() => _error = e.message);
+      if (mounted) {
+        setState(() {
+          _error = e.message;
+          _pendingImage = pendingImage;
+          _pendingImageBytes = pendingBytes;
+        });
+      }
     } catch (_) {
       if (mounted) setState(() => _error = tr('Please try again.', 'कृपया फिर कोशिश करें।'));
     } finally {
@@ -300,13 +338,17 @@ class _StudentAiDoubtScreenState extends ConsumerState<StudentAiDoubtScreen> {
                     },
                   ),
                 ),
-                if (_attachment != null)
+                if (_attachment != null || _pendingImage != null)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
                     child: Chip(
                       avatar: const Icon(Icons.image_rounded, size: 18),
-                      label: Text(_attachment!.name),
-                      onDeleted: () => setState(() => _attachment = null),
+                      label: Text(_attachment?.name ?? _pendingImage!.name),
+                      onDeleted: () => setState(() {
+                        _attachment = null;
+                        _pendingImage = null;
+                        _pendingImageBytes = null;
+                      }),
                     ),
                   ),
                 SafeArea(
