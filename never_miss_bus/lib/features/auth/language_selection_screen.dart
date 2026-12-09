@@ -12,8 +12,11 @@ class LanguageSelectionScreen extends StatelessWidget {
   Future<void> _choose(BuildContext context, String language) async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     await prefs.setString('nmb_lang', language);
+    if (!context.mounted) return;
+    // Leave this route first. The app-level language listener can then
+    // rebuild the stable shell without rebuilding a soon-to-be-disposed page.
+    context.go('/role-select');
     setAppLanguage(language);
-    if (context.mounted) context.go('/role-select');
   }
 
   @override

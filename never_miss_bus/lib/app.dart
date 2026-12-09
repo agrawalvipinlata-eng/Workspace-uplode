@@ -39,6 +39,9 @@ class _NeverMissBusAppState extends ConsumerState<NeverMissBusApp>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    appLanguage.addListener(_onAppLanguageChanged);
+    AppThemeManager.current.addListener(_onAppLanguageChanged);
+    AppThemeManager.darkMode.addListener(_onAppLanguageChanged);
     // Saved language load (instant apply)
     Future<void>.microtask(() async {
       try {
@@ -66,7 +69,14 @@ class _NeverMissBusAppState extends ConsumerState<NeverMissBusApp>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    appLanguage.removeListener(_onAppLanguageChanged);
+    AppThemeManager.current.removeListener(_onAppLanguageChanged);
+    AppThemeManager.darkMode.removeListener(_onAppLanguageChanged);
     super.dispose();
+  }
+
+  void _onAppLanguageChanged() {
+    if (mounted) setState(() {});
   }
 
   @override
@@ -163,36 +173,22 @@ class _NeverMissBusAppState extends ConsumerState<NeverMissBusApp>
       _enforceSingleDevice(next.valueOrNull);
     });
 
-    // LANGUAGE LIVE-RELOAD: appLanguage badalte hi POORI app rebuild —
-    // har screen ka text turant nayi bhasha me.
-    return ValueListenableBuilder<String>(
-      valueListenable: appLanguage,
-      builder: (BuildContext context, String lang, Widget? _) {
-        // THEME LIVE-RELOAD: theme badalte hi poora app naya color.
-        return ValueListenableBuilder<AppThemeOption>(
-          valueListenable: AppThemeManager.current,
-          builder: (BuildContext context, AppThemeOption t, Widget? __) {
-            return ValueListenableBuilder<bool>(
-              valueListenable: AppThemeManager.darkMode,
-              builder: (BuildContext context, bool dark, Widget? ___) {
-                return MaterialApp.router(
-                  title: NmbConstants.appName,
-                  debugShowCheckedModeBanner: false,
-                  locale: localeForLanguage(lang),
-                  supportedLocales: supportedMaterialLocales,
-                  scaffoldMessengerKey: rootMessengerKey,
-                  theme: AppThemeManager.themeData(),
-                  darkTheme: AppThemeManager.themeData(dark: true),
-                  themeMode: dark ? ThemeMode.dark : ThemeMode.light,
-                  routerConfig: router,
-                  builder: (BuildContext context, Widget? child) =>
-                      AppLockGate(child: child ?? const SizedBox.shrink()),
-                );
-              },
-            );
-          },
-        );
-      },
+    // Keep one MaterialApp.router instance in the widget tree. Language is
+    // owned by the app state and translated screens rebuild without replacing
+    // the GoRouter navigator/stateful-shell tree.
+    final bool dark = AppThemeManager.darkMode.value;
+    return MaterialApp.router(
+      title: NmbConstants.appName,
+      debugShowCheckedModeBanner: false,
+      // The app's own tr() catalog handles English/Hindi. Keeping Flutter's
+      // localization delegates stable avoids a navigator teardown on switch.
+      scaffoldMessengerKey: rootMessengerKey,
+      theme: AppThemeManager.themeData(),
+      darkTheme: AppThemeManager.themeData(dark: true),
+      themeMode: dark ? ThemeMode.dark : ThemeMode.light,
+      routerConfig: router,
+      builder: (BuildContext context, Widget? child) =>
+          AppLockGate(child: child ?? const SizedBox.shrink()),
     );
   }
 }

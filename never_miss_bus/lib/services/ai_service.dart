@@ -151,20 +151,10 @@ class AiService {
       final User? user = _auth.currentUser;
       final String? token = await user?.getIdToken();
       if (endpoint.isEmpty) {
-        final String answer = _localAnswer(question);
-        if (!localConversation) await messages.add(<String, dynamic>{
-          'sender': 'assistant',
-          'text': answer,
-          'createdAt': FieldValue.serverTimestamp(),
-          'mode': 'local-fallback',
-          'expiresAt': Timestamp.fromDate(
-            DateTime.now().add(const Duration(days: messageRetentionDays)),
-          ),
-        });
-        return AiReply(
-          answer: answer,
-          remainingToday: null,
-          persistedRemotely: false,
+        throw AiException(
+          appLanguage.value == 'hi'
+              ? 'SRBS AI backend अभी connect नहीं है। सही answer के लिए secure AI endpoint configure करना होगा।'
+              : 'SRBS AI backend is not connected yet. A secure AI endpoint must be configured for reliable answers.',
         );
       }
       final http.Response response = await http
@@ -204,8 +194,15 @@ class AiService {
         throw AiException('The school AI is temporarily unavailable.');
       }
       final String answer = decoded is Map && decoded['answer'] is String
-          ? decoded['answer'] as String
-          : 'I could not prepare an answer yet. Please try again.';
+          ? (decoded['answer'] as String).trim()
+          : '';
+      if (answer.isEmpty) {
+        throw AiException(
+          appLanguage.value == 'hi'
+              ? 'AI backend ने valid answer नहीं भेजा। कृपया फिर कोशिश करें।'
+              : 'The AI backend returned no valid answer. Please try again.',
+        );
+      }
       final int? remaining = decoded is Map && decoded['remainingToday'] is num
           ? (decoded['remainingToday'] as num).toInt()
           : null;
@@ -234,16 +231,6 @@ class AiService {
     if (_uid.isEmpty) throw AiException('Please log in to use SRBS AI.');
   }
 
-  String _localAnswer(String question) {
-    if (appLanguage.value == 'hi') {
-      return question.isEmpty
-          ? 'Image मिल गई। कृपया थोड़ी देर में school AI backend चालू होने पर फिर पूछें।'
-          : 'आपका सवाल सेव हो गया। Secure school AI backend configure होने पर इसका step-by-step उत्तर मिलेगा।';
-    }
-    return question.isEmpty
-        ? 'I received the image. The secure school AI backend will analyse it after it is configured.'
-        : 'Your question is saved. A step-by-step answer will be returned when the secure school AI backend is configured.';
-  }
 }
 
 class AiConversation {
