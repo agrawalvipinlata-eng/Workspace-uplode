@@ -20,7 +20,11 @@ class AiService {
   final FirebaseAuth _auth;
   final FirebaseStorage _storage;
 
-  static const String endpoint = String.fromEnvironment('SRBS_AI_ENDPOINT');
+  static const String endpoint = String.fromEnvironment(
+    'SRBS_AI_ENDPOINT',
+    defaultValue:
+        'https://us-central1-never-miss-bus-c67b5.cloudfunctions.net/srbsAiChat',
+  );
   static const int clientDailyMessageLimit = int.fromEnvironment(
     'SRBS_AI_DAILY_LIMIT',
     defaultValue: 30,

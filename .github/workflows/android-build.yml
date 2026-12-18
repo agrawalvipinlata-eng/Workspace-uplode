@@ -37,6 +37,12 @@ jobs:
       - name: Get dependencies
         run: flutter pub get
 
+      - name: Validate Cloud Functions
+        working-directory: never_miss_bus/firebase/functions
+        run: |
+          npm ci
+          npm run build
+
       - name: Analyze
         # Existing project has non-blocking style infos; fail only on real
         # analyzer errors/warnings so the APK step always gets a chance to run.

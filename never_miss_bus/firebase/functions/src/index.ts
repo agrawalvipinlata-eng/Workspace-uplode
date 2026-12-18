@@ -13,14 +13,19 @@
  * No secrets are embedded: the Admin SDK uses the runtime service account.
  */
 import * as admin from "firebase-admin";
-import { onCall, HttpsError, CallableRequest } from "firebase-functions/v2/https";
+import { onCall, onRequest, HttpsError, CallableRequest } from "firebase-functions/v2/https";
 import { onDocumentWritten } from "firebase-functions/v2/firestore";
 import { onValueWritten } from "firebase-functions/v2/database";
 import { onSchedule } from "firebase-functions/v2/scheduler";
+import { defineSecret } from "firebase-functions/params";
 
 admin.initializeApp();
 const db = admin.firestore();
 const rtdb = admin.database();
+const geminiApiKey = defineSecret("GEMINI_API_KEY");
+const GEMINI_MODEL = "gemini-4-hydrogen";
+const AI_DAILY_LIMIT = 30;
+const AI_MAX_QUESTION = 4000;
 
 type Role = "student" | "driver" | "admin";
 
@@ -547,3 +552,179 @@ export const sweepStaleTrips = onSchedule("every 5 minutes", async () => {
     }
   }
 });
+
+// ─────────────────────────────────────────────────────────────────────
+// 9. srbsAiChat — authenticated school AI gateway
+// ─────────────────────────────────────────────────────────────────────
+// The provider key is available only to this server function. The Flutter
+// client sends a Firebase ID token and never receives the provider secret.
+function bearerToken(header: string | undefined): string {
+  if (!header || !header.startsWith("Bearer ")) {
+    throw new HttpsError("unauthenticated", "Sign in required.");
+  }
+  return header.substring("Bearer ".length).trim();
+}
+
+function requestString(value: unknown, field: string, maxLen: number): string {
+  if (typeof value !== "string" || value.trim().length === 0 || value.length > maxLen) {
+    throw new HttpsError("invalid-argument", `Invalid ${field}.`);
+  }
+  return value.trim();
+}
+
+function safeRequestId(uid: string, messageId: string): string {
+  return `${uid}_${messageId}`.replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 140);
+}
+
+function todayKey(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function responseText(value: unknown): string {
+  if (typeof value === "object" && value !== null) {
+    const record = value as Record<string, unknown>;
+    if (typeof record.output_text === "string") return record.output_text.trim();
+    if (typeof record.text === "string") return record.text.trim();
+    const output = record.output;
+    if (Array.isArray(output)) {
+      const parts = output
+        .map((item) => responseText(item))
+        .filter((item) => item.length > 0);
+      if (parts.length > 0) return parts.join("\n").trim();
+    }
+    const content = record.content;
+    if (Array.isArray(content)) {
+      const parts = content
+        .map((item) => responseText(item))
+        .filter((item) => item.length > 0);
+      if (parts.length > 0) return parts.join("\n").trim();
+    }
+  }
+  return "";
+}
+
+export const srbsAiChat = onRequest(
+  { region: "us-central1", timeoutSeconds: 60, memory: "512MiB", secrets: [geminiApiKey] },
+  async (req, res) => {
+    res.set("Access-Control-Allow-Origin", "*");
+    res.set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-SRBS-Client-Version");
+    if (req.method === "OPTIONS") {
+      res.status(204).send("");
+      return;
+    }
+    if (req.method !== "POST") {
+      res.status(405).json({ code: "METHOD_NOT_ALLOWED", message: "POST required." });
+      return;
+    }
+
+    try {
+      const decoded = await admin.auth().verifyIdToken(
+        bearerToken(req.header("Authorization")),
+      );
+      const uid = decoded.uid;
+      const userSnap = await db.collection("users").doc(uid).get();
+      const user = userSnap.data();
+      if (!userSnap.exists || !user || user.isActive !== true || user.role !== "student") {
+        res.status(403).json({ code: "STUDENT_ACCESS_REQUIRED", message: "Student access required." });
+        return;
+      }
+
+      const body = (req.body ?? {}) as Record<string, unknown>;
+      const conversationId = requestString(body.conversationId, "conversationId", 120);
+      const messageId = requestString(body.messageId, "messageId", 160);
+      const question = typeof body.question === "string" ? body.question.trim() : "";
+      const language = body.language === "hi" ? "hi" : "en";
+      if (question.length > AI_MAX_QUESTION) {
+        res.status(400).json({ code: "QUESTION_TOO_LONG", message: "Question is too long." });
+        return;
+      }
+      const attachment = body.image as Record<string, unknown> | undefined;
+      if (!question && !attachment) {
+        res.status(400).json({ code: "EMPTY_MESSAGE", message: "Write a question or attach an image." });
+        return;
+      }
+      if (attachment) {
+        const contentType = attachment.contentType;
+        const storagePath = attachment.storagePath;
+        if (
+          typeof contentType !== "string" ||
+          !["image/jpeg", "image/png", "image/webp"].includes(contentType) ||
+          typeof storagePath !== "string" ||
+          !storagePath.startsWith(`aiAttachments/${uid}/${conversationId}/`)
+        ) {
+          res.status(400).json({ code: "INVALID_IMAGE", message: "Invalid image attachment." });
+          return;
+        }
+      }
+
+      const threadRef = db.collection("aiConversations").doc(uid).collection("threads").doc(conversationId);
+      const threadSnap = await threadRef.get();
+      if (!threadSnap.exists || threadSnap.data()?.ownerUid !== uid) {
+        res.status(403).json({ code: "THREAD_ACCESS_DENIED", message: "Conversation access denied." });
+        return;
+      }
+
+      const requestRef = db.collection("aiRequests").doc(safeRequestId(uid, messageId));
+      const usageRef = db.collection("aiUsage").doc(uid).collection("days").doc(todayKey());
+      let remainingToday = 0;
+      await db.runTransaction(async (tx) => {
+        const [requestSnap, usageSnap] = await Promise.all([tx.get(requestRef), tx.get(usageRef)]);
+        if (requestSnap.exists) throw new HttpsError("already-exists", "Message already processed.");
+        const count = (usageSnap.data()?.count as number | undefined) ?? 0;
+        if (count >= AI_DAILY_LIMIT) throw new HttpsError("resource-exhausted", "Today’s AI limit has been reached.");
+        remainingToday = AI_DAILY_LIMIT - count - 1;
+        tx.set(requestRef, { uid, messageId, conversationId, createdAt: admin.firestore.FieldValue.serverTimestamp() });
+        tx.set(usageRef, { uid, date: todayKey(), count: count + 1, updatedAt: admin.firestore.FieldValue.serverTimestamp() }, { merge: true });
+      });
+
+      const recent = await threadRef.collection("messages").orderBy("createdAt", "desc").limit(12).get();
+      const history = recent.docs.reverse().map((doc) => {
+        const data = doc.data();
+        return `${data.sender === "assistant" ? "SRBS AI" : "Student"}: ${String(data.text ?? "")}`;
+      }).join("\n");
+      const firstName = typeof user.fullName === "string" ? user.fullName.trim().split(/\s+/)[0] : "Student";
+      const classSection = typeof user.classSection === "string" ? user.classSection : "";
+      const imageNote = attachment ? "\nThe student attached an image. Explain that image-based analysis is requested and use the attachment context if supported by the model." : "";
+      const input = [
+        "You are SRBS AI, a friendly school study assistant for SRBS International School.",
+        `Reply in ${language === "hi" ? "Hindi" : "English"}. Keep the answer student-friendly, accurate and concise. Never claim to change school records or operate buses.`,
+        `Student first name: ${firstName}. Class: ${classSection || "not provided"}.`,
+        history ? `Recent conversation:\n${history}` : "",
+        `Student question: ${question || "Please analyze the attached homework image."}${imageNote}`,
+      ].filter((part) => part.length > 0).join("\n\n");
+
+      const providerResponse = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": geminiApiKey.value() },
+        body: JSON.stringify({ model: GEMINI_MODEL, input }),
+      });
+      const providerBody = await providerResponse.json() as unknown;
+      if (!providerResponse.ok) {
+        console.error("Gemini provider error", providerResponse.status);
+        res.status(502).json({ code: "PROVIDER_ERROR", message: "The school AI is temporarily unavailable." });
+        return;
+      }
+      const answer = responseText(providerBody);
+      if (!answer) {
+        res.status(502).json({ code: "EMPTY_PROVIDER_ANSWER", message: "The school AI returned no answer." });
+        return;
+      }
+      await threadRef.collection("messages").add({
+        sender: "assistant",
+        text: answer,
+        createdAt: admin.firestore.FieldValue.serverTimestamp(),
+        expiresAt: admin.firestore.Timestamp.fromDate(new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)),
+      });
+      await threadRef.set({ updatedAt: admin.firestore.FieldValue.serverTimestamp(), messageCount: admin.firestore.FieldValue.increment(1) }, { merge: true });
+      res.status(200).json({ answer, remainingToday, usage: { model: GEMINI_MODEL } });
+    } catch (error) {
+      if (error instanceof HttpsError) {
+        const status = error.code === "unauthenticated" ? 401 : error.code === "permission-denied" ? 403 : error.code === "resource-exhausted" ? 429 : error.code === "already-exists" ? 409 : 400;
+        res.status(status).json({ code: error.code, message: error.message, remainingToday: status === 429 ? 0 : undefined });
+        return;
+      }
+      console.error("SRBS AI request failed", error instanceof Error ? error.message : "unknown error");
+      res.status(500).json({ code: "INTERNAL_ERROR", message: "The school AI is temporarily unavailable." });
+    }
+  },
+);
